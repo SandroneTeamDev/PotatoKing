@@ -2,9 +2,10 @@
   <img src="docs/logo.png" width="112" alt="AgentFlows logo">
 </p>
 
-# AgentFlows
+# PotatoKing
 
 **v0.0.1-rc1-alpha3 · Alpha development preview**
+**NewBeta Will Coming
 
 A local-first, continuously running personal Super-agent built around an event-flow timeline rather than a DAG editor. One conversational Router coordinates context-isolated Workers while the interface stays fully responsive.
 
