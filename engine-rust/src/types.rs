@@ -142,6 +142,7 @@ impl std::fmt::Display for ErrorCategory {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Trigger {
     pub id: String,
     pub source: TriggerSource,
@@ -153,6 +154,7 @@ pub struct Trigger {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Thread {
     pub id: String,
     pub label: String,
@@ -164,6 +166,7 @@ pub struct Thread {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct WorkerSession {
     pub id: String,
     pub agent_role: AgentRole,
@@ -216,9 +219,11 @@ pub enum WorkerStatus {
     Running,
     Blocked,
     Done,
+    Cancelled,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RouterSession {
     pub id: String,
     pub model_id: String,
@@ -231,6 +236,7 @@ pub struct RouterSession {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ToolCall {
     pub id: String,
     pub name: String,
@@ -255,6 +261,7 @@ pub enum ToolCallStatus {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ModelCall {
     pub id: String,
     pub provider: String,
@@ -270,6 +277,7 @@ pub struct ModelCall {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct TaskRecord {
     pub id: String,
     pub title: String,
@@ -294,6 +302,7 @@ pub enum TaskStatus {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SessionState {
     pub id: String,
     pub role: AgentRole,
@@ -311,6 +320,7 @@ pub struct SessionState {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct InlineRef {
     pub id: String,
     pub summary: String,
@@ -319,6 +329,7 @@ pub struct InlineRef {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct WatchdogState {
     pub interval_ms: u64,
     pub last_heartbeat: Timestamp,
@@ -328,6 +339,7 @@ pub struct WatchdogState {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ProviderConfig {
     pub id: String,
     pub kind: ProviderKind,
@@ -369,6 +381,7 @@ impl ProviderKind {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ModelAssignment {
     pub chat_model: String,
     pub memory_model: String,
@@ -377,6 +390,7 @@ pub struct ModelAssignment {
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CostBreakdownRecord {
     pub input: f64,
     pub output: f64,
@@ -387,6 +401,7 @@ pub struct CostBreakdownRecord {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UsageRecord {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub id: Option<i64>,
@@ -425,6 +440,7 @@ pub struct UsageRecord {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ToolUsageRecord {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub id: Option<i64>,
@@ -438,6 +454,7 @@ pub struct ToolUsageRecord {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AgentFlowNode {
     pub id: String,
     #[serde(rename = "type")]
@@ -504,6 +521,7 @@ impl FastPathResult {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PluginManifest {
     pub id: String,
     pub name: String,
@@ -528,6 +546,7 @@ pub enum PluginKind {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct EngineSnapshot {
     pub connected: bool,
     pub model_configured: bool,
@@ -541,6 +560,7 @@ pub struct EngineSnapshot {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct WorkerSnapshot {
     pub id: String,
     pub status: WorkerStatus,

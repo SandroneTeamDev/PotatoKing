@@ -21,3 +21,4 @@ desktop/resources/common/engine/
 desktop/resources/common/runtime/
 artifacts/
 .gradle-local/
+target/
