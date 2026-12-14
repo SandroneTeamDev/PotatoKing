@@ -15,7 +15,7 @@ kotlin {
     jvm("desktop")
 
     androidLibrary {
-        namespace = "sandrone.potatoking"
+        namespace = "sandrone.potatoking.library"
         compileSdk = 37
         minSdk = 29
     }
