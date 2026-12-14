@@ -1,5 +1,5 @@
 {
-  "name": "@agentflows/engine",
+  "name": "@potatoking/engine",
   "private": true,
   "engines": {
     "node": ">=22"
@@ -7,7 +7,7 @@
   "type": "module",
   "main": "dist/main.js",
   "bin": {
-    "agentflows": "dist/cli.js"
+    "potatoking": "dist/cli.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

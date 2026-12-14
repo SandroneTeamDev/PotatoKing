@@ -29,7 +29,7 @@ export async function startEngine(dataDir: string, port = 0, engine?: AgentEngin
     if (request.headers.origin || !valid) return reply.code(403).send({ error: "Local IPC authentication required" });
   });
 
-  app.get("/health", async () => ({ status: "ready", application: "AgentFlows" }));
+  app.get("/health", async () => ({ status: "ready", application: "PotatoKing" }));
 
   app.post("/rpc", async (request) => {
     const body = request.body as Record<string, unknown> | null;

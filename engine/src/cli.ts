@@ -25,6 +25,6 @@ if (command === "serve") {
   if (message.error) throw new Error(message.error.message);
   console.log(JSON.stringify(message.result, null, 2));
 } else {
-  console.error("Usage: agentflows [serve|status|stop|send] [--data-dir PATH] [TEXT]");
+  console.error("Usage: potatoking [serve|status|stop|send] [--data-dir PATH] [TEXT]");
   process.exitCode = 1;
 }

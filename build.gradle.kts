@@ -14,6 +14,6 @@ val releaseVersion = Regex("\\*\\*v([0-9]+\\.[0-9]+\\.[0-9]+-rc[0-9]+-alpha[0-9]
     ?: error("README.md must declare the current release version")
 
 allprojects {
-    group = "sandrone.agentflows"
+    group = "sandrone.potatoking"
     version = releaseVersion
 }

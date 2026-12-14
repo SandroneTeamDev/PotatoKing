@@ -11,7 +11,7 @@ afterEach(async () => {
 });
 
 async function fixture() {
-  const dir = await mkdtemp(join(tmpdir(), "agentflows-ipc-"));
+  const dir = await mkdtemp(join(tmpdir(), "potatoking-ipc-"));
   cleanups.push(() => rm(dir, { recursive: true, force: true }));
   const engine = new AgentEngine();
   await engine.initialize(dir);

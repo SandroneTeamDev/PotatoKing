@@ -8,7 +8,7 @@ import type { SessionState, UsageRecord } from "../src/types.js";
 const dirs: string[] = [];
 
 const makeStore = async () => {
-  const dir = await mkdtemp(join(tmpdir(), "agentflows-store-"));
+  const dir = await mkdtemp(join(tmpdir(), "potatoking-store-"));
   dirs.push(dir);
   return new EventStore(join(dir, "state.sqlite"));
 };

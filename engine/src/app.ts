@@ -78,13 +78,13 @@ export class AgentEngine {
     await mkdir(dataDir, { recursive: true });
     this.store = new EventStore(`${dataDir}/state.sqlite`);
 
-    const pricePath = process.env.AGENTFLOWS_PRICES
-      ? new URL(`file://${process.env.AGENTFLOWS_PRICES}`)
+    const pricePath = process.env.POTATOKING_PRICES
+      ? new URL(`file://${process.env.POTATOKING_PRICES}`)
       : new URL("../pricing/models-dev.json", import.meta.url);
     this.prices = await loadPriceTable(pricePath.pathname);
 
-    const holidayPath = process.env.AGENTFLOWS_HOLIDAYS
-      ? new URL(`file://${process.env.AGENTFLOWS_HOLIDAYS}`)
+    const holidayPath = process.env.POTATOKING_HOLIDAYS
+      ? new URL(`file://${process.env.POTATOKING_HOLIDAYS}`)
       : new URL("../holidays/cn.json", import.meta.url);
     this.holidays = await loadHolidays(holidayPath.pathname);
 
@@ -93,8 +93,8 @@ export class AgentEngine {
       isMakeupWorkday: (at) => isMakeupWorkday(this.holidays, at),
     });
 
-    const catalogPath = process.env.AGENTFLOWS_CATALOG
-      ? new URL(`file://${process.env.AGENTFLOWS_CATALOG}`)
+    const catalogPath = process.env.POTATOKING_CATALOG
+      ? new URL(`file://${process.env.POTATOKING_CATALOG}`)
       : new URL("../catalog/models-dev.json", import.meta.url);
     const loadedCatalog = await loadCatalog(catalogPath.pathname);
     this.catalog = loadedCatalog.catalog;

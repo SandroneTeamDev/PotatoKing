@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="docs/logo.png" width="112" alt="AgentFlows logo">
+  <img src="docs/logo.png" width="112" alt="PotatoKing logo">
 </p>
 
 # PotatoKing
 
 **v0.0.1-rc1-alpha3 · Alpha development preview**
-**NewBeta Will Coming
+**NewBeta Will Coming**
 
 A local-first, continuously running personal Super-agent built around an event-flow timeline rather than a DAG editor. One conversational Router coordinates context-isolated Workers while the interface stays fully responsive.
 
@@ -30,7 +30,7 @@ Remote model providers are optional integrations. When selected, requests go to 
 
 The design follows the DeepSeek Harness team's **Super-agent design exploration**, published through its official WeChat account on **October 31, 2026**: two-layer orchestration, event-driven routing, full-duplex interaction, separation of state and computation, and an independent Watchdog.
 
-AgentFlows deliberately moves the original cloud-hosted Agent Loop onto the user's device. Continuous operation therefore depends on the local process and the operating system's background-execution limits.
+PotatoKing deliberately moves the original cloud-hosted Agent Loop onto the user's device. Continuous operation therefore depends on the local process and the operating system's background-execution limits.
 
 WeChat: https://mp.weixin.qq.com/s/zoS7GlReWPhfCjENGxXCdg
 X: https://x.com/DeepSeekHarness/status/2116857257245987236

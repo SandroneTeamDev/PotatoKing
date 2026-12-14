@@ -67,7 +67,7 @@ const finalResponse = (text: string): ModelResponse => ({
 
 describe("worker ReAct execution", () => {
   it("executes a tool call against the worktree then finishes", async () => {
-    const worktree = await mkdtemp(join(tmpdir(), "agentflows-worker-"));
+    const worktree = await mkdtemp(join(tmpdir(), "potatoking-worker-"));
     dirs.push(worktree);
     await writeFile(join(worktree, "notes.txt"), "engine notes");
 
@@ -108,7 +108,7 @@ describe("worker ReAct execution", () => {
   });
 
   it("records a failed tool call without aborting the run", async () => {
-    const worktree = await mkdtemp(join(tmpdir(), "agentflows-worker-"));
+    const worktree = await mkdtemp(join(tmpdir(), "potatoking-worker-"));
     dirs.push(worktree);
 
     const provider = new ScriptedProvider([
@@ -139,7 +139,7 @@ describe("worker ReAct execution", () => {
   });
 
   it("stops at maxSteps", async () => {
-    const worktree = await mkdtemp(join(tmpdir(), "agentflows-worker-"));
+    const worktree = await mkdtemp(join(tmpdir(), "potatoking-worker-"));
     dirs.push(worktree);
 
     const provider = new ScriptedProvider([

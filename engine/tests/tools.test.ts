@@ -14,7 +14,7 @@ const registryFor = (accessLevel: "full" | "plan" | "view" | "workspace_write") 
 };
 
 beforeEach(async () => {
-  worktree = await mkdtemp(join(tmpdir(), "agentflows-tools-"));
+  worktree = await mkdtemp(join(tmpdir(), "potatoking-tools-"));
 });
 
 afterEach(async () => {
@@ -131,7 +131,7 @@ describe("terminal execution", () => {
       { worktree },
     )) as { exitCode: number; stdout: string };
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain("agentflows-tools-");
+    expect(result.stdout).toContain("potatoking-tools-");
     expect(result.stdout).toContain("marker");
   });
 

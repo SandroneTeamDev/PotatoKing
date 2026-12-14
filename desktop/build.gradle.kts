@@ -17,11 +17,11 @@ dependencies {
 
 compose.desktop {
     application {
-        mainClass = "sandrone.agentflows.desktop.MainKt"
+        mainClass = "sandrone.potatoking.desktop.MainKt"
         jvmArgs += listOf("-Dfile.encoding=UTF-8")
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Dmg, TargetFormat.Deb, TargetFormat.Rpm)
-            packageName = "AgentFlows"
+            packageName = "PotatoKing"
             packageVersion = project.version.toString().substringBefore('-')
             description = "A local-first personal Super-agent workspace"
             vendor = "SandroneTeamDev"
@@ -29,12 +29,12 @@ compose.desktop {
             appResourcesRootDir.set(project.layout.projectDirectory.dir("resources"))
             modules("java.net.http", "java.sql", "jdk.unsupported")
             linux {
-                packageName = "agentflows"
+                packageName = "potatoking"
                 appCategory = "Development"
                 debMaintainer = "SandroneTeamDev"
             }
             macOS {
-                bundleID = "sandrone.agentflows.desktop"
+                bundleID = "sandrone.potatoking.desktop"
                 packageVersion = "1." + project.version.toString().substringBefore('-').substringAfter('.')
             }
             windows {

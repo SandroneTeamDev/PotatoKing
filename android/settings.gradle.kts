@@ -11,5 +11,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "AgentFlows"
+rootProject.name = "PotatoKing"
 include(":app")

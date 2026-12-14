@@ -139,7 +139,7 @@ describe("price table loading", () => {
   });
 
   it("loads a valid table from disk", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "agentflows-prices-"));
+    const dir = await mkdtemp(join(tmpdir(), "potatoking-prices-"));
     dirs.push(dir);
     const file = join(dir, "prices.json");
     await writeFile(file, JSON.stringify(table));

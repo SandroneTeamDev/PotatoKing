@@ -7,7 +7,7 @@ plugins {
 
 compose.resources {
     publicResClass = true
-    packageOfResClass = "sandrone.agentflows.shared.generated.resources"
+    packageOfResClass = "sandrone.potatoking.shared.generated.resources"
 }
 
 kotlin {
@@ -15,7 +15,7 @@ kotlin {
     jvm("desktop")
 
     androidLibrary {
-        namespace = "sandrone.agentflows.shared"
+        namespace = "sandrone.potatoking.shared"
         compileSdk = 37
         minSdk = 29
     }

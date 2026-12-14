@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AgentFlows"
+rootProject.name = "PotatoKing"
 include(":shared", ":android", ":android:app", ":desktop")

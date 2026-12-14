@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "sandrone.agentflows.android"
+    namespace = "sandrone.potatoking.android"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "sandrone.agentflows.android"
+        applicationId = "sandrone.potatoking.android"
         minSdk = 29
         targetSdk = 35
         versionCode = 1
