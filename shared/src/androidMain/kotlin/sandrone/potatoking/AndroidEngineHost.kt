@@ -1,4 +1,4 @@
-package sandrone.potatoking.shared
+package sandrone.potatoking
 
 import android.content.Context
 import android.content.SharedPreferences

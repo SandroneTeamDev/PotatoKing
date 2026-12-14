@@ -17,7 +17,7 @@ dependencies {
 
 compose.desktop {
     application {
-        mainClass = "sandrone.potatoking.desktop.MainKt"
+        mainClass = "sandrone.potatoking.MainKt"
         jvmArgs += listOf("-Dfile.encoding=UTF-8")
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Dmg, TargetFormat.Deb, TargetFormat.Rpm)
@@ -34,7 +34,7 @@ compose.desktop {
                 debMaintainer = "SandroneTeamDev"
             }
             macOS {
-                bundleID = "sandrone.potatoking.desktop"
+                bundleID = "sandrone.potatoking"
                 packageVersion = "1." + project.version.toString().substringBefore('-').substringAfter('.')
             }
             windows {

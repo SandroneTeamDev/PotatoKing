@@ -1,4 +1,4 @@
-package sandrone.potatoking.shared.ui
+package sandrone.potatoking.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -50,27 +50,27 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import sandrone.potatoking.shared.EffectPrefs
-import sandrone.potatoking.shared.MotionTokens
-import sandrone.potatoking.shared.WorkspaceSnapshot
-import sandrone.potatoking.shared.design.AvatarTile
-import sandrone.potatoking.shared.ui.BrandTile
-import sandrone.potatoking.shared.design.BusyIndicator
-import sandrone.potatoking.shared.design.CaptionText
-import sandrone.potatoking.shared.design.CodeSurface
-import sandrone.potatoking.shared.design.Collapsible
-import sandrone.potatoking.shared.design.GhostIconButton
-import sandrone.potatoking.shared.design.MetaChip
-import sandrone.potatoking.shared.design.MonoText
-import sandrone.potatoking.shared.design.Radius
-import sandrone.potatoking.shared.design.SectionLabel
-import sandrone.potatoking.shared.design.Tone
-import sandrone.potatoking.shared.effectSurface
-import sandrone.potatoking.shared.design.isDesktop
-import sandrone.potatoking.shared.design.metrics
-import sandrone.potatoking.shared.i18n.pick
-import sandrone.potatoking.shared.i18n.statusLabel
-import sandrone.potatoking.shared.nowMillis
+import sandrone.potatoking.EffectPrefs
+import sandrone.potatoking.MotionTokens
+import sandrone.potatoking.WorkspaceSnapshot
+import sandrone.potatoking.design.AvatarTile
+import sandrone.potatoking.ui.BrandTile
+import sandrone.potatoking.design.BusyIndicator
+import sandrone.potatoking.design.CaptionText
+import sandrone.potatoking.design.CodeSurface
+import sandrone.potatoking.design.Collapsible
+import sandrone.potatoking.design.GhostIconButton
+import sandrone.potatoking.design.MetaChip
+import sandrone.potatoking.design.MonoText
+import sandrone.potatoking.design.Radius
+import sandrone.potatoking.design.SectionLabel
+import sandrone.potatoking.design.Tone
+import sandrone.potatoking.effectSurface
+import sandrone.potatoking.design.isDesktop
+import sandrone.potatoking.design.metrics
+import sandrone.potatoking.i18n.pick
+import sandrone.potatoking.i18n.statusLabel
+import sandrone.potatoking.nowMillis
 
 private val Suggestions: List<String>
     get() = listOf(

@@ -1,4 +1,4 @@
-package sandrone.potatoking.shared.i18n
+package sandrone.potatoking.i18n
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

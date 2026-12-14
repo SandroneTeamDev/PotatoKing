@@ -1,4 +1,4 @@
-package sandrone.potatoking.shared.ui
+package sandrone.potatoking.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType

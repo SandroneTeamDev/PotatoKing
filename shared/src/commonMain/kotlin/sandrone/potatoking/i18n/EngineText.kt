@@ -1,4 +1,4 @@
-package sandrone.potatoking.shared.i18n
+package sandrone.potatoking.i18n
 
 fun flowLabel(raw: String): String = when {
     raw == "User task received" -> pick("收到用户任务", raw)

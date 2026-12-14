@@ -1,4 +1,4 @@
-package sandrone.potatoking.shared
+package sandrone.potatoking
 
 import java.util.UUID
 

@@ -1,4 +1,4 @@
-package sandrone.potatoking.desktop
+package sandrone.potatoking
 
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -8,8 +8,8 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import java.awt.Dimension
-import sandrone.potatoking.shared.PotatoKingApp
-import sandrone.potatoking.shared.createEngineClient
+import sandrone.potatoking.PotatoKingApp
+import sandrone.potatoking.createEngineClient
 
 fun main() = application {
     val client = remember { createEngineClient() }

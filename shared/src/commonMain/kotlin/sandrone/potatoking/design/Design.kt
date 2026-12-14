@@ -1,4 +1,4 @@
-package sandrone.potatoking.shared.design
+package sandrone.potatoking.design
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing

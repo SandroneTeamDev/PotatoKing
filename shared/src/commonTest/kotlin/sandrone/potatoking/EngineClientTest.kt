@@ -1,12 +1,12 @@
-package sandrone.potatoking.shared
+package sandrone.potatoking
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
-import sandrone.potatoking.shared.i18n.AppLanguage
-import sandrone.potatoking.shared.i18n.AppLocale
+import sandrone.potatoking.i18n.AppLanguage
+import sandrone.potatoking.i18n.AppLocale
 
 class EngineClientTest {
 
@@ -157,21 +157,21 @@ class EngineClientTest {
     @Test
     fun durationAndCountFormattingStayReadable() {
         AppLocale.language = AppLanguage.ZH
-        assertEquals("0 秒", sandrone.potatoking.shared.ui.formatDuration(0))
-        assertEquals("45 秒", sandrone.potatoking.shared.ui.formatDuration(45_000))
-        assertEquals("2 分 5 秒", sandrone.potatoking.shared.ui.formatDuration(125_000))
-        assertEquals("3 小时 4 分", sandrone.potatoking.shared.ui.formatDuration(11_040_000))
-        assertEquals("1.2K", sandrone.potatoking.shared.ui.formatCount(1234))
-        assertEquals("$1.50", sandrone.potatoking.shared.ui.formatCost(1.5))
+        assertEquals("0 秒", sandrone.potatoking.ui.formatDuration(0))
+        assertEquals("45 秒", sandrone.potatoking.ui.formatDuration(45_000))
+        assertEquals("2 分 5 秒", sandrone.potatoking.ui.formatDuration(125_000))
+        assertEquals("3 小时 4 分", sandrone.potatoking.ui.formatDuration(11_040_000))
+        assertEquals("1.2K", sandrone.potatoking.ui.formatCount(1234))
+        assertEquals("$1.50", sandrone.potatoking.ui.formatCost(1.5))
     }
 
     @Test
     fun durationFormattingFollowsTheInterfaceLanguage() {
         AppLocale.language = AppLanguage.EN
-        assertEquals("0s", sandrone.potatoking.shared.ui.formatDuration(0))
-        assertEquals("45s", sandrone.potatoking.shared.ui.formatDuration(45_000))
-        assertEquals("2m 5s", sandrone.potatoking.shared.ui.formatDuration(125_000))
-        assertEquals("3h 4m", sandrone.potatoking.shared.ui.formatDuration(11_040_000))
+        assertEquals("0s", sandrone.potatoking.ui.formatDuration(0))
+        assertEquals("45s", sandrone.potatoking.ui.formatDuration(45_000))
+        assertEquals("2m 5s", sandrone.potatoking.ui.formatDuration(125_000))
+        assertEquals("3h 4m", sandrone.potatoking.ui.formatDuration(11_040_000))
         AppLocale.language = AppLanguage.ZH
     }
 }

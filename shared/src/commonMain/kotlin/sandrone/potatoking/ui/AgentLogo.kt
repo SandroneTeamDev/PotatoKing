@@ -1,4 +1,4 @@
-package sandrone.potatoking.shared.ui
+package sandrone.potatoking.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
@@ -12,9 +12,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
-import sandrone.potatoking.shared.generated.resources.Res
-import sandrone.potatoking.shared.generated.resources.brand_logo
-import sandrone.potatoking.shared.generated.resources.brand_logo_small
+import sandrone.potatoking.generated.resources.Res
+import sandrone.potatoking.generated.resources.brand_logo
+import sandrone.potatoking.generated.resources.brand_logo_small
 
 object AgentBrand {
     val Deep = Color(0xFF73CCC9)

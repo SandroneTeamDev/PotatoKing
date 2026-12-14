@@ -1,4 +1,4 @@
-package sandrone.potatoking.shared.design
+package sandrone.potatoking.design
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -861,7 +861,7 @@ fun HeatGrid(
     weeks: Int = 12,
     today: Long = 0L,
 ) {
-    val day = if (today > 0L) today else sandrone.potatoking.shared.nowMillis() / 86_400_000L
+    val day = if (today > 0L) today else sandrone.potatoking.nowMillis() / 86_400_000L
     val first = day - (weeks * 7L - 1L)
     val peak = dailyCounts.values.maxOrNull()?.takeIf { it > 0 } ?: 1
     val cell = if (isDesktop()) 9.dp else 12.dp

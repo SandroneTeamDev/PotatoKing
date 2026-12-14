@@ -1,4 +1,4 @@
-package sandrone.potatoking.shared.design
+package sandrone.potatoking.design
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,10 +37,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import sandrone.potatoking.shared.AppInfo
-import sandrone.potatoking.shared.i18n.pick
-import sandrone.potatoking.shared.ui.AgentIcons
-import sandrone.potatoking.shared.ui.BrandTile
+import sandrone.potatoking.AppInfo
+import sandrone.potatoking.i18n.pick
+import sandrone.potatoking.ui.AgentIcons
+import sandrone.potatoking.ui.BrandTile
 
 data class ShellNavItem(
     val label: String,

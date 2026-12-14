@@ -1,4 +1,4 @@
-package sandrone.potatoking.shared
+package sandrone.potatoking
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -9,7 +9,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
-import sandrone.potatoking.shared.i18n.engineMessage
+import sandrone.potatoking.i18n.engineMessage
 import kotlinx.serialization.json.longOrNull
 
 internal data class EngineConnection(val port: Int, val token: String)

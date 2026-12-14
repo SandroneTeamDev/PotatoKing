@@ -1,6 +1,6 @@
-package sandrone.potatoking.shared.ui
+package sandrone.potatoking.ui
 
-import sandrone.potatoking.shared.i18n.pick
+import sandrone.potatoking.i18n.pick
 
 enum class AgentTab {
     Chat,

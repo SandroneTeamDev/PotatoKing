@@ -1,4 +1,4 @@
-package sandrone.potatoking.shared.ui
+package sandrone.potatoking.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,28 +37,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import sandrone.potatoking.shared.AgentFlowEntry
-import sandrone.potatoking.shared.design.CaptionText
-import sandrone.potatoking.shared.design.ChipFilterRow
-import sandrone.potatoking.shared.design.CodeSurface
-import sandrone.potatoking.shared.design.Collapsible
-import sandrone.potatoking.shared.design.EmptyHint
-import sandrone.potatoking.shared.design.MetaChip
-import sandrone.potatoking.shared.design.MonoText
-import sandrone.potatoking.shared.design.NumberCell
-import sandrone.potatoking.shared.design.PulsingDot
-import sandrone.potatoking.shared.design.Radius
-import sandrone.potatoking.shared.design.SectionLabel
-import sandrone.potatoking.shared.design.Space
-import sandrone.potatoking.shared.design.StatBlock
-import sandrone.potatoking.shared.design.ThinRule
-import sandrone.potatoking.shared.design.Tone
-import sandrone.potatoking.shared.design.UnderlineTabs
-import sandrone.potatoking.shared.design.isDesktop
-import sandrone.potatoking.shared.design.metrics
-import sandrone.potatoking.shared.i18n.flowLabel
-import sandrone.potatoking.shared.i18n.pick
-import sandrone.potatoking.shared.nowMillis
+import sandrone.potatoking.AgentFlowEntry
+import sandrone.potatoking.design.CaptionText
+import sandrone.potatoking.design.ChipFilterRow
+import sandrone.potatoking.design.CodeSurface
+import sandrone.potatoking.design.Collapsible
+import sandrone.potatoking.design.EmptyHint
+import sandrone.potatoking.design.MetaChip
+import sandrone.potatoking.design.MonoText
+import sandrone.potatoking.design.NumberCell
+import sandrone.potatoking.design.PulsingDot
+import sandrone.potatoking.design.Radius
+import sandrone.potatoking.design.SectionLabel
+import sandrone.potatoking.design.Space
+import sandrone.potatoking.design.StatBlock
+import sandrone.potatoking.design.ThinRule
+import sandrone.potatoking.design.Tone
+import sandrone.potatoking.design.UnderlineTabs
+import sandrone.potatoking.design.isDesktop
+import sandrone.potatoking.design.metrics
+import sandrone.potatoking.i18n.flowLabel
+import sandrone.potatoking.i18n.pick
+import sandrone.potatoking.nowMillis
 
 private fun flowFilters(): List<Pair<String, String>> = listOf(
     "all" to pick("全部", "All"),

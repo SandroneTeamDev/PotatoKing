@@ -1,4 +1,4 @@
-package sandrone.potatoking.android
+package sandrone.potatoking
 
 import android.os.Build
 import android.os.Bundle
@@ -7,8 +7,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import sandrone.potatoking.shared.PotatoKingApp
-import sandrone.potatoking.shared.AndroidEngineHost
+import sandrone.potatoking.PotatoKingApp
+import sandrone.potatoking.AndroidEngineHost
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "sandrone.potatoking.android"
+    namespace = "sandrone.potatoking"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "sandrone.potatoking.android"
+        applicationId = "sandrone.potatoking"
         minSdk = 29
         targetSdk = 35
         versionCode = 1

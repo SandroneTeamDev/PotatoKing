@@ -1,4 +1,4 @@
-package sandrone.potatoking.shared
+package sandrone.potatoking
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -21,8 +21,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import sandrone.potatoking.shared.design.LocalShellStyle
-import sandrone.potatoking.shared.design.ShellStyle
+import sandrone.potatoking.design.LocalShellStyle
+import sandrone.potatoking.design.ShellStyle
 
 object MotionTokens {
     const val ShellColorMillis = 250
