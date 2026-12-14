@@ -83,9 +83,18 @@ fn resolve_root(ctx: &ToolContext) -> Result<PathBuf, String> {
     if ctx.worktree.is_empty() {
         return Err("no worktree bound to this tool call".to_string());
     }
-    std::fs::canonicalize(&ctx.worktree)
-        .or_else(|_| Ok::<PathBuf, std::io::Error>(PathBuf::from(&ctx.worktree)))
-        .map_err(|error: std::io::Error| error.to_string())
+    let raw = PathBuf::from(&ctx.worktree);
+    match std::fs::canonicalize(&raw) {
+        Ok(path) => Ok(path),
+        Err(_) => {
+            let absolute = if raw.is_absolute() {
+                raw
+            } else {
+                std::env::current_dir().map(|dir| dir.join(&raw)).unwrap_or(raw)
+            };
+            Ok(normalize(&absolute))
+        }
+    }
 }
 
 fn normalize(path: &Path) -> PathBuf {

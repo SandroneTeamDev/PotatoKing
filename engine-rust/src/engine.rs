@@ -440,13 +440,19 @@ impl Engine {
             .flat_map(|p| p.models.iter().cloned())
             .last()
             .unwrap_or_default();
+        let worktree = self.data_dir.join("workers").join(&worker_id);
+        let memory_path = self.data_dir.join("memory").join(format!("{worker_id}.md"));
+        let _ = std::fs::create_dir_all(&worktree);
+        if let Some(parent) = memory_path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
         let session = WorkerSession::new(
             worker_id.clone(),
             AgentRole::Worker,
             model_id,
             AccessLevel::WorkspaceWrite,
-            format!("./.potatoking/workers/{worker_id}"),
-            format!("./.potatoking/memory/{worker_id}.md"),
+            worktree.to_string_lossy().to_string(),
+            memory_path.to_string_lossy().to_string(),
         );
         let mut session = session;
         session.subscribed_threads = vec![thread_id.to_string()];
@@ -519,7 +525,7 @@ impl Engine {
             json!({
                 "role": "system",
                 "content": format!(
-                    "You are a worker agent with \"workspace_write\" access level.\nAvailable tools: {}.\nWorking directory: {worktree}.\nMemory file: ./memory/{worker_id}.md.\nYou report results to the router, not directly to the user.",
+                    "You are a worker agent with \"workspace_write\" access level.\nAvailable tools: {}.\nWorking directory: {worktree}.\nYou report results to the router, not directly to the user.",
                     registry.names().join(", ")
                 )
             }),
@@ -608,6 +614,7 @@ impl Engine {
                     Ok(value) => (true, value),
                     Err(error) => (false, json!(error)),
                 };
+                self.store.tool_usage(&worker_id, &call.name, ok, (now_ms() - started_at) as u64);
                 {
                     let mut workers = self.workers.write();
                     if let Some(state) = workers.get_mut(&worker_id) {
