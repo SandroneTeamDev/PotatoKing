@@ -88,7 +88,7 @@ async fn serve(args: Args) -> i32 {
             return 1;
         }
     };
-    let engine = Engine::new(store);
+    let engine = Engine::new(store, args.data_dir.clone());
     let (address, shutdown) = match ipc::serve(engine.clone(), &args.data_dir, args.port).await {
         Ok(value) => value,
         Err(error) => {

@@ -77,13 +77,6 @@ jobs:
           java-version: '17'
 
       - if: ${{ env.BUILD == 'true' }}
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: engine/package-lock.json
-
-      - if: ${{ env.BUILD == 'true' }}
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -107,19 +100,15 @@ jobs:
 
       - name: Build and test engine
         if: ${{ env.BUILD == 'true' }}
-        working-directory: engine
+        working-directory: engine-rust
         run: |
           set -o pipefail
-          npm ci 2>&1 | tee npm-install.log
-          npm run typecheck 2>&1 | tee typecheck.log
-          npm test 2>&1 | tee test.log
-          npm run build 2>&1 | tee engine-build.log
+          cargo build --release 2>&1 | tee engine-build.log
+          cargo test --release 2>&1 | tee engine-test.log
 
       - name: Prepare native engine runtime
         if: ${{ env.BUILD == 'true' && matrix.format != 'apk' }}
-        run: |
-          npm prune --omit=dev --prefix engine
-          python scripts/package-runtime.py
+        run: python scripts/package-runtime.py
 
       - name: Install Linux packaging tools
         if: ${{ env.BUILD == 'true' && runner.os == 'Linux' && matrix.format != 'apk' }}
@@ -160,7 +149,7 @@ jobs:
           name: diagnostics-${{ matrix.format }}
           path: |
             gradle-build.log
-            engine/*.log
+            engine-rust/*.log
             shared/build/test-results/**
             shared/build/reports/tests/**
           if-no-files-found: warn

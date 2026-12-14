@@ -15,6 +15,7 @@ pub enum Entry {
     Usage(UsageRecord),
     Cost(CostBreakdownRecord),
     Session(SessionState),
+    Tool { session_id: String, tool: String, ok: bool, duration_ms: u64, at: i64 },
     Marker { at: i64 },
 }
 
@@ -24,6 +25,7 @@ struct Inner {
     usage: Vec<UsageRecord>,
     costs: Vec<CostBreakdownRecord>,
     sessions: HashMap<String, SessionState>,
+    tools: Vec<(String, bool, u64, i64)>,
     sequence: u64,
 }
 
@@ -34,32 +36,27 @@ pub struct Store {
 }
 
 impl Store {
-    pub fn memory() -> Self {
-        Self {
-            inner: Arc::new(RwLock::new(Inner {
-                flows: Vec::new(),
-                tasks: Vec::new(),
-                usage: Vec::new(),
-                costs: Vec::new(),
-                sessions: HashMap::new(),
-                sequence: 0,
-            })),
-            path: None,
+    fn empty() -> Inner {
+        Inner {
+            flows: Vec::new(),
+            tasks: Vec::new(),
+            usage: Vec::new(),
+            costs: Vec::new(),
+            sessions: HashMap::new(),
+            tools: Vec::new(),
+            sequence: 0,
         }
+    }
+
+    pub fn memory() -> Self {
+        Self { inner: Arc::new(RwLock::new(Self::empty())), path: None }
     }
 
     pub fn open(dir: &Path) -> std::io::Result<Self> {
         fs::create_dir_all(dir)?;
         let path = dir.join("journal.jsonl");
         let store = Self {
-            inner: Arc::new(RwLock::new(Inner {
-                flows: Vec::new(),
-                tasks: Vec::new(),
-                usage: Vec::new(),
-                costs: Vec::new(),
-                sessions: HashMap::new(),
-                sequence: 0,
-            })),
+            inner: Arc::new(RwLock::new(Self::empty())),
             path: Some(path.clone()),
         };
         if path.exists() {
@@ -85,11 +82,20 @@ impl Store {
         inner.sequence += 1;
         match entry {
             Entry::Flow(node) => inner.flows.push(node),
-            Entry::Task(task) => inner.tasks.push(task),
+            Entry::Task(task) => {
+                if let Some(existing) = inner.tasks.iter_mut().find(|t| t.id == task.id) {
+                    *existing = task;
+                } else {
+                    inner.tasks.push(task);
+                }
+            }
             Entry::Usage(record) => inner.usage.push(record),
             Entry::Cost(record) => inner.costs.push(record),
             Entry::Session(session) => {
                 inner.sessions.insert(session.id.clone(), session);
+            }
+            Entry::Tool { session_id: _, tool, ok, duration_ms, at } => {
+                inner.tools.push((tool, ok, duration_ms, at));
             }
             Entry::Marker { .. } => {}
         }
@@ -126,12 +132,28 @@ impl Store {
         self.append(Entry::Session(state));
     }
 
+    pub fn tool_usage(&self, session_id: &str, tool: &str, ok: bool, duration_ms: u64) {
+        self.append(Entry::Tool {
+            session_id: session_id.to_string(),
+            tool: tool.to_string(),
+            ok,
+            duration_ms,
+            at: now_ms(),
+        });
+    }
+
+    pub fn tool_usage_entries(&self) -> Vec<(String, bool, u64, i64)> {
+        self.inner.read().tools.clone()
+    }
+
     pub fn flows(&self) -> Vec<AgentFlowNode> {
         self.inner.read().flows.clone()
     }
 
     pub fn tasks(&self) -> Vec<TaskRecord> {
-        self.inner.read().tasks.clone()
+        let mut tasks = self.inner.read().tasks.clone();
+        tasks.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        tasks
     }
 
     pub fn usage_records(&self) -> Vec<UsageRecord> {
@@ -172,6 +194,7 @@ impl Store {
         let mut inner = self.inner.write();
         let before = inner.usage.len();
         inner.usage.retain(|record| record.timestamp >= cutoff);
+        inner.tools.retain(|(_, _, _, at)| *at >= cutoff);
         before - inner.usage.len()
     }
 

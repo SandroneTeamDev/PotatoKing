@@ -69,14 +69,20 @@ fn rpc_ok(id: Value, result: Value) -> Value {
     json!({ "jsonrpc": "2.0", "id": id, "result": result })
 }
 
-fn param_text(params: &Value) -> Option<String> {
-    params
-        .get("text")
-        .and_then(Value::as_str)
-        .map(|value| value.to_string())
+fn text_param(params: &Value, key: &str) -> Option<String> {
+    params.get(key).and_then(Value::as_str).map(|value| value.to_string())
 }
 
-pub fn dispatch(engine: &Arc<Engine>, body: &Value) -> Value {
+fn range_param(params: &Value) -> String {
+    match params.get("range").and_then(Value::as_str) {
+        Some("today") => "today".to_string(),
+        Some("30d") => "30d".to_string(),
+        Some("all") => "all".to_string(),
+        _ => "7d".to_string(),
+    }
+}
+
+pub async fn dispatch(engine: &Arc<Engine>, body: &Value) -> Value {
     let id = body.get("id").cloned().unwrap_or(Value::Null);
     if body.get("jsonrpc").and_then(Value::as_str) != Some("2.0") {
         return rpc_error(id, -32600, "Invalid Request");
@@ -89,48 +95,77 @@ pub fn dispatch(engine: &Arc<Engine>, body: &Value) -> Value {
 
     match method {
         "snapshot" => rpc_ok(id, engine.snapshot()),
-        "trigger.submit" => match param_text(&params) {
+        "trigger.submit" => match text_param(&params, "text") {
             Some(text) if !text.trim().is_empty() && text.len() <= 64_000 => {
-                rpc_ok(id, engine.submit(&text))
+                rpc_ok(id, engine.submit(&text).await)
             }
             _ => rpc_error(id, -32602, "A non-empty task of at most 64000 characters is required"),
         },
-        "task.cancel" => match params.get("workerId").and_then(Value::as_str) {
-            Some(worker) if !worker.is_empty() => rpc_ok(id, engine.cancel(worker)),
+        "task.cancel" => match text_param(&params, "workerId") {
+            Some(worker) if !worker.is_empty() => rpc_ok(id, engine.cancel(&worker)),
             _ => rpc_error(id, -32602, "workerId is required"),
         },
-        "watchdog.query" => match params.get("question").and_then(Value::as_str) {
+        "watchdog.query" => match text_param(&params, "question") {
             Some(question) if !question.trim().is_empty() => {
-                rpc_ok(id, engine.ask_watchdog(question.trim()))
+                rpc_ok(id, engine.ask_watchdog(question.trim()).await)
             }
             _ => rpc_error(id, -32602, "question is required"),
         },
-        "watchdog.state" => rpc_ok(id, serde_json::to_value(engine.watchdog_state()).unwrap_or(Value::Null)),
+        "watchdog.state" => {
+            rpc_ok(id, serde_json::to_value(engine.watchdog_state()).unwrap_or(Value::Null))
+        }
         "usage.list" => rpc_ok(id, Value::Array(engine.usage_view())),
-        "usage.summary" => rpc_ok(id, json!({ "range": "7d", "points": [], "totals": { "tokensIn": 0, "tokensOut": 0, "cost": 0.0 } })),
-        "usage.tools" => rpc_ok(id, json!([])),
-        "usage.errors" => rpc_ok(id, json!([])),
-        "usage.export" => rpc_ok(id, json!({ "format": "csv", "data": "" })),
+        "usage.summary" => {
+            let granularity = match params.get("granularity").and_then(Value::as_str) {
+                Some("hour") => "hour",
+                Some("week") => "week",
+                _ => "day",
+            };
+            rpc_ok(id, engine.usage_summary(&range_param(&params), granularity))
+        }
+        "usage.tools" => rpc_ok(id, engine.usage_tools(&range_param(&params))),
+        "usage.errors" => rpc_ok(id, engine.usage_errors(&range_param(&params))),
+        "usage.export" => {
+            let format = if params.get("format").and_then(Value::as_str) == Some("json") {
+                "json"
+            } else {
+                "csv"
+            };
+            rpc_ok(id, engine.usage_export(&range_param(&params), format))
+        }
         "usage.cleanup" => {
             let keep = params.get("keepDays").and_then(Value::as_i64).unwrap_or(90);
-            rpc_ok(id, json!({ "removed": engine.store.cleanup_usage(keep) }))
+            rpc_ok(id, engine.cleanup_usage(keep))
         }
-        "usage.prices" => rpc_ok(id, json!({ "loaded": false, "source": "unavailable" })),
-        "model.catalog" => rpc_ok(id, json!([])),
-        "model.catalogStatus" => rpc_ok(id, json!({ "loaded": false, "count": 0 })),
-        "model.capabilities" => rpc_ok(id, json!({})),
-        "model.register" => {
-            match params.get("config").cloned().and_then(|c| serde_json::from_value::<ProviderConfig>(c).ok()) {
-                Some(config) if !config.base_url.is_empty() && !config.models.is_empty() => {
-                    rpc_ok(id, engine.register_provider(config))
-                }
-                _ => rpc_error(id, -32602, "config.baseUrl and config.models are required"),
-            }
+        "usage.prices" => rpc_ok(id, engine.price_status()),
+        "model.catalog" => {
+            let limit = params.get("limit").and_then(Value::as_u64).map(|v| v as usize);
+            let min_context = params.get("minContext").and_then(Value::as_u64);
+            rpc_ok(
+                id,
+                engine.catalog_search(
+                    params.get("type").and_then(Value::as_str),
+                    params.get("provider").and_then(Value::as_str),
+                    params.get("query").and_then(Value::as_str),
+                    params.get("reasoning").and_then(Value::as_bool).unwrap_or(false),
+                    min_context,
+                    limit,
+                ),
+            )
         }
-        "model.probe" => rpc_ok(id, engine.probe_models()),
-        "session.list" => rpc_ok(id, serde_json::to_value(engine.store.sessions()).unwrap_or(Value::Null)),
-        "session.get" => match params.get("id").and_then(Value::as_str) {
-            Some(session) => match engine.store.session_by_id(session) {
+        "model.capabilities" => match (
+            params.get("provider").and_then(Value::as_str),
+            params.get("model").and_then(Value::as_str),
+        ) {
+            (Some(provider), Some(model)) => rpc_ok(id, engine.model_capabilities(provider, model)),
+            _ => rpc_error(id, -32602, "provider and model are required"),
+        },
+        "model.catalogStatus" => rpc_ok(id, engine.catalog_status()),
+        "session.list" => {
+            rpc_ok(id, serde_json::to_value(engine.store.sessions()).unwrap_or(Value::Null))
+        }
+        "session.get" => match text_param(&params, "id") {
+            Some(session) => match engine.store.session_by_id(&session) {
                 Some(found) => rpc_ok(id, serde_json::to_value(found).unwrap_or(Value::Null)),
                 None => rpc_error(id, -32604, "session not found"),
             },
@@ -138,8 +173,30 @@ pub fn dispatch(engine: &Arc<Engine>, body: &Value) -> Value {
         },
         "memory.read" => {
             let path = params.get("path").and_then(Value::as_str).unwrap_or("");
+            if path.is_empty() || path.contains('\0') {
+                return rpc_error(id, -32602, "path is required");
+            }
             let content = std::fs::read_to_string(path).unwrap_or_default();
             rpc_ok(id, json!({ "path": path, "content": content }))
+        }
+        "model.register" => {
+            match params
+                .get("config")
+                .cloned()
+                .and_then(|c| serde_json::from_value::<ProviderConfig>(c).ok())
+            {
+                Some(config) if !config.base_url.is_empty() && !config.models.is_empty() => {
+                    match engine.register_provider(config) {
+                        Ok(value) => rpc_ok(id, value),
+                        Err(message) => rpc_error(id, -32602, &message),
+                    }
+                }
+                _ => rpc_error(id, -32602, "config.baseUrl and config.models are required"),
+            }
+        }
+        "model.probe" => {
+            let healthy = engine.probe_models().await;
+            rpc_ok(id, json!({ "healthy": healthy, "configured": engine.model_configured() }))
         }
         "engine.stop" => {
             engine.request_stop();
@@ -188,7 +245,9 @@ pub async fn serve(
         }
     });
     let (shutdown_tx, shutdown_rx) = oneshot::channel::<()>();
-    let server = Server::from_tcp(listener.into_std().map_err(std::io::Error::other)?).map_err(std::io::Error::other)?.serve(make);
+    let server = Server::from_tcp(listener.into_std().map_err(std::io::Error::other)?)
+        .map_err(std::io::Error::other)?
+        .serve(make);
     let graceful = server.with_graceful_shutdown(async move {
         let _ = shutdown_rx.await;
     });
@@ -248,7 +307,7 @@ async fn handle(
                 Ok(value) => value,
                 Err(_) => json!({ "id": Value::Null }),
             };
-            let response = dispatch(&engine, &parsed);
+            let response = dispatch(&engine, &parsed).await;
             let body = serde_json::to_string(&response).unwrap_or_else(|_| "{}".to_string());
             Ok(Response::builder()
                 .status(StatusCode::OK)

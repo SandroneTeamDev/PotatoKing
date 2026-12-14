@@ -1,6 +1,12 @@
+pub mod catalog;
 pub mod cli;
 pub mod engine;
 pub mod event_bus;
+pub mod filter;
 pub mod ipc;
+pub mod memory;
+pub mod models;
 pub mod store;
+pub mod tools;
 pub mod types;
+pub mod usage;

@@ -26,18 +26,19 @@ private object DesktopEngineHost {
         withContext(Dispatchers.IO) {
             val descriptor = File(dataDir, "connection.json")
             if (ready(descriptor)) return@withContext readConnection(descriptor)
-            val resources = System.getProperty("compose.application.resources.dir")?.let(::File)
-            val engineDir = listOfNotNull(
-                resources?.let { File(it, "engine") },
-                File(System.getProperty("user.dir"), "engine"),
-                File(System.getProperty("user.dir"), "../engine"),
-            ).firstOrNull { File(it, "dist/main.js").isFile }
-                ?: error("The local engine has not been built or bundled")
             val windows = System.getProperty("os.name").lowercase().contains("win")
-            val bundledNode = resources?.let { File(it, "runtime/" + if (windows) "node.exe" else "node") }
-            val node = bundledNode?.takeIf { it.isFile }?.absolutePath ?: "node"
+            val resources = System.getProperty("compose.application.resources.dir")?.let(::File)
+            val binaryName = if (windows) "potatoking.exe" else "potatoking"
+            val engineBinary = listOfNotNull(
+                resources?.let { File(it, "engine/$binaryName") },
+                File(System.getProperty("user.dir"), "engine-rust/target/release/$binaryName"),
+                File(System.getProperty("user.dir"), "../engine-rust/target/release/$binaryName"),
+                File(System.getProperty("user.dir"), "engine-rust/target/debug/$binaryName"),
+                File(System.getProperty("user.dir"), "../engine-rust/target/debug/$binaryName"),
+            ).firstOrNull { it.isFile }
+                ?: error("The local engine has not been built or bundled")
             dataDir.mkdirs()
-            val process = ProcessBuilder(node, File(engineDir, "dist/main.js").absolutePath, "--data-dir", dataDir.absolutePath)
+            val process = ProcessBuilder(engineBinary.absolutePath, "serve", "--data-dir", dataDir.absolutePath)
             listOf("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy").forEach { process.environment().remove(it) }
             process.environment()["NO_PROXY"] = "localhost,127.0.0.1"
             process.redirectErrorStream(true)
