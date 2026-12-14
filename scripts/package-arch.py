@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory(prefix="potatoking-arch-") as temporary:
     builddate = int(os.environ.get("SOURCE_DATE_EPOCH", "0"))
     (stage / ".PKGINFO").write_text(
         f"pkgname = potatoking\npkgbase = potatoking\npkgver = {version}-1\n"
-        f"pkgdesc = A local-first personal Super-agent workspace\nurl = https://github.com/SandroneTeamDev/AgentFlows\n"
+        f"pkgdesc = A local-first personal Super-agent workspace\nurl = https://github.com/SandroneTeamDev/PotatoKing\n"
         f"builddate = {builddate}\npackager = SandroneTeamDev\nsize = {size}\narch = x86_64\n"
         "license = AGPL-3.0-only\ndepend = glibc\ndepend = gcc-libs\ndepend = zlib\n"
         "depend = libx11\ndepend = libxext\ndepend = libxi\ndepend = libxrender\ndepend = libxtst\n"

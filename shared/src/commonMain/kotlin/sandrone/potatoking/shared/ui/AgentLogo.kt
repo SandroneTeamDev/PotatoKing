@@ -17,8 +17,8 @@ import sandrone.potatoking.shared.generated.resources.brand_logo
 import sandrone.potatoking.shared.generated.resources.brand_logo_small
 
 object AgentBrand {
-    val Deep = Color(0xFF40B0A0)
-    val Mist = Color(0xFFEAF7F6)
+    val Deep = Color(0xFF73CCC9)
+    val Mist = Color(0xFFE6F7F5)
     val CompactThreshold = 26.dp
 
     val Detailed: DrawableResource get() = Res.drawable.brand_logo

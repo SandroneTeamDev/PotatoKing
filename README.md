@@ -37,7 +37,7 @@ X: https://x.com/DeepSeekHarness/status/2116857257245987236
 
 ## Build and downloads
 
-Build status, diagnostic logs, and downloadable artifacts are available in [GitHub Actions](https://github.com/SandroneTeamDev/AgentFlows/actions). Open a successful **Build** run and use its artifacts. A failed run is not a release.
+Build status, diagnostic logs, and downloadable artifacts are available in [GitHub Actions](https://github.com/SandroneTeamDev/PotatoKing/actions). Open a successful **Build** run and use its artifacts. A failed run is not a release.
 
 ## License
 
