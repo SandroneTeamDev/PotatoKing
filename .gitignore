@@ -22,3 +22,4 @@ desktop/resources/common/runtime/
 artifacts/
 .gradle-local/
 target/
+ui-rust/target/
