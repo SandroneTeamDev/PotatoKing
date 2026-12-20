@@ -1,6 +1,6 @@
 use eframe::egui::{self, Color32, RawInput, Rect, Vec2};
 use potatoking_ui::app::{install_fonts, App};
-use potatoking_ui::theme::{self, ThemeMode};
+use potatoking_ui::theme::ThemeMode;
 use std::time::Duration;
 
 fn frame(app: &mut App, ctx: &egui::Context) {

@@ -97,7 +97,10 @@ impl Store {
             Entry::Tool { session_id: _, tool, ok, duration_ms, at } => {
                 inner.tools.push((tool, ok, duration_ms, at));
             }
-            Entry::Marker { .. } => {}
+            Entry::Marker { at } => {
+                inner.usage.retain(|record| record.timestamp >= at);
+                inner.tools.retain(|entry| entry.3 >= at);
+            }
         }
     }
 
@@ -191,11 +194,9 @@ impl Store {
 
     pub fn cleanup_usage(&self, keep_days: i64) -> usize {
         let cutoff = now_ms() - keep_days.max(0) * 86_400_000;
-        let mut inner = self.inner.write();
-        let before = inner.usage.len();
-        inner.usage.retain(|record| record.timestamp >= cutoff);
-        inner.tools.retain(|(_, _, _, at)| *at >= cutoff);
-        before - inner.usage.len()
+        let before = self.inner.read().usage.len();
+        self.append(Entry::Marker { at: cutoff });
+        before - self.inner.read().usage.len()
     }
 
     pub fn sequence(&self) -> u64 {

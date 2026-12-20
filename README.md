@@ -35,6 +35,21 @@ PotatoKing deliberately moves the original cloud-hosted Agent Loop onto the user
 WeChat: https://mp.weixin.qq.com/s/zoS7GlReWPhfCjENGxXCdg
 X: https://x.com/DeepSeekHarness/status/2116857257245987236
 
+## Command line
+
+The engine binary is the control surface while the graphical shell is still in progress:
+
+```sh
+potatoking serve
+potatoking status
+potatoking model-add local --base-url http://127.0.0.1:8000/v1 --models model-a,model-b
+potatoking send "sort today's downloads"
+potatoking usage --range 7d
+potatoking stop
+```
+
+`potatoking help` lists every command, `--json` emits machine-readable output, and providers added with `model-add` are stored with `0600` permissions and reloaded on the next start.
+
 ## Build and downloads
 
 Build status, diagnostic logs, and downloadable artifacts are available in [GitHub Actions](https://github.com/SandroneTeamDev/PotatoKing/actions). Open a successful **Build** run and use its artifacts. A failed run is not a release.

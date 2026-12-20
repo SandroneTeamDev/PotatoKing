@@ -13,7 +13,7 @@ use crate::usage::{summarize, HolidayCalendar, PriceTable};
 use parking_lot::{Mutex, RwLock};
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -72,9 +72,57 @@ fn load_catalog() -> CatalogState {
     CatalogState::from_json(CATALOG_DATA)
 }
 
+fn providers_path(dir: &Path) -> PathBuf {
+    dir.join("providers.json")
+}
+
+fn read_providers(dir: &Path) -> Vec<ProviderConfig> {
+    let Ok(text) = std::fs::read_to_string(providers_path(dir)) else {
+        return Vec::new();
+    };
+    serde_json::from_str::<Vec<ProviderConfig>>(&text).unwrap_or_default()
+}
+
+fn save_providers(dir: &Path, providers: &HashMap<String, ProviderConfig>) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    let mut list: Vec<&ProviderConfig> = providers
+        .values()
+        .filter(|provider| {
+            !provider.id.is_empty() && !provider.base_url.is_empty() && !provider.models.is_empty()
+        })
+        .collect();
+    list.sort_by(|left, right| left.id.cmp(&right.id));
+    let body = serde_json::to_string_pretty(&list).unwrap_or_else(|_| "[]".to_string());
+    let temp = dir.join(format!("providers.{}.tmp", uuid::Uuid::new_v4().simple()));
+    {
+        use std::io::Write;
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        let mut file = options.open(&temp)?;
+        file.write_all(body.as_bytes())?;
+        file.flush()?;
+    }
+    let target = providers_path(dir);
+    if std::fs::rename(&temp, &target).is_err() {
+        #[cfg(windows)]
+        let _ = std::fs::remove_file(&target);
+        if let Err(error) = std::fs::rename(&temp, &target) {
+            let _ = std::fs::remove_file(&temp);
+            return Err(error);
+        }
+    }
+    Ok(())
+}
+
 impl Engine {
     pub fn new(store: Store, data_dir: PathBuf) -> Arc<Self> {
         let now = now_ms();
+        let stored_providers = read_providers(&data_dir);
         let engine = Arc::new(Self {
             bus: crate::event_bus::EventBus::new(),
             store,
@@ -116,6 +164,9 @@ impl Engine {
         };
         engine.providers.write().insert(default.id.clone(), default.clone());
         engine.clients.write().insert(default.id.clone(), create_provider(&default));
+        for config in stored_providers {
+            let _ = engine.install_provider(config);
+        }
         engine.memory.lock().inline("router", "router session", &[]);
         engine
     }
@@ -232,6 +283,14 @@ impl Engine {
     }
 
     pub fn register_provider(&self, config: ProviderConfig) -> Result<Value, String> {
+        let value = self.install_provider(config)?;
+        let snapshot = self.providers.read().clone();
+        save_providers(&self.data_dir, &snapshot)
+            .map_err(|error| format!("cannot persist providers: {error}"))?;
+        Ok(value)
+    }
+
+    fn install_provider(&self, config: ProviderConfig) -> Result<Value, String> {
         if config.id.is_empty() || config.base_url.is_empty() {
             return Err("id and baseUrl are required".to_string());
         }
