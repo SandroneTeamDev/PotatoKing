@@ -1,7 +1,9 @@
+use crate::model::{CatalogHit, Snapshot, ToolBucket, UsageSummary};
+use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::TcpStream;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 #[derive(Debug, Clone)]
@@ -30,7 +32,7 @@ pub fn default_data_dir() -> PathBuf {
     }
 }
 
-pub fn read_connection(dir: &PathBuf) -> Result<Connection, String> {
+pub fn read_connection(dir: &Path) -> Result<Connection, String> {
     let text = std::fs::read_to_string(dir.join("connection.json"))
         .map_err(|error| format!("engine descriptor unavailable: {error}"))?;
     let value: Value = serde_json::from_str(&text).map_err(|error| error.to_string())?;
@@ -48,7 +50,10 @@ pub fn call(connection: &Connection, method: &str, params: Value) -> Result<Valu
     let mut stream = TcpStream::connect(("127.0.0.1", connection.port))
         .map_err(|error| format!("cannot reach engine: {error}"))?;
     stream
-        .set_read_timeout(Some(Duration::from_secs(30)))
+        .set_read_timeout(Some(Duration::from_secs(180)))
+        .map_err(|error| error.to_string())?;
+    stream
+        .set_write_timeout(Some(Duration::from_secs(10)))
         .map_err(|error| error.to_string())?;
     let request = format!(
         "POST /rpc HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{payload}",
@@ -58,12 +63,20 @@ pub fn call(connection: &Connection, method: &str, params: Value) -> Result<Valu
     stream
         .write_all(request.as_bytes())
         .map_err(|error| format!("cannot send request: {error}"))?;
-    let mut response = String::new();
+    let mut response = Vec::new();
     stream
-        .read_to_string(&mut response)
+        .read_to_end(&mut response)
         .map_err(|error| format!("cannot read response: {error}"))?;
-    let body = response.split("\r\n\r\n").nth(1).unwrap_or("").trim();
-    let value: Value = serde_json::from_str(body).map_err(|error| format!("invalid response: {error}"))?;
+    let split = response
+        .windows(4)
+        .position(|window| window == b"\r\n\r\n")
+        .ok_or_else(|| "invalid local HTTP response".to_string())?;
+    let header = String::from_utf8_lossy(&response[..split]);
+    if !header.starts_with("HTTP/1.1 200") && !header.starts_with("HTTP/1.0 200") {
+        return Err(format!("local engine request failed: {}", header.lines().next().unwrap_or("")));
+    }
+    let body = &response[split + 4..];
+    let value: Value = serde_json::from_slice(body).map_err(|error| format!("invalid response: {error}"))?;
     if let Some(error) = value.get("error") {
         return Err(error
             .get("message")
@@ -74,10 +87,125 @@ pub fn call(connection: &Connection, method: &str, params: Value) -> Result<Valu
     Ok(value.get("result").cloned().unwrap_or(Value::Null))
 }
 
-pub fn snapshot(connection: &Connection) -> Result<Value, String> {
-    call(connection, "snapshot", json!({}))
+fn typed<T: DeserializeOwned>(value: Value) -> Result<T, String> {
+    serde_json::from_value(value).map_err(|error| format!("invalid engine payload: {error}"))
+}
+
+pub fn snapshot(connection: &Connection) -> Result<Snapshot, String> {
+    typed(call(connection, "snapshot", json!({}))?)
 }
 
 pub fn submit(connection: &Connection, text: &str) -> Result<Value, String> {
     call(connection, "trigger.submit", json!({ "text": text }))
+}
+
+pub fn cancel(connection: &Connection, worker_id: &str) -> Result<Value, String> {
+    call(connection, "task.cancel", json!({ "workerId": worker_id }))
+}
+
+pub fn ask_watchdog(connection: &Connection, question: &str) -> Result<Value, String> {
+    call(connection, "watchdog.query", json!({ "question": question }))
+}
+
+pub fn register_provider(
+    connection: &Connection,
+    id: &str,
+    kind: &str,
+    base_url: &str,
+    api_key: &str,
+    models: &[String],
+    headers: &Value,
+    body: &Value,
+) -> Result<Value, String> {
+    let mut config = json!({
+        "id": id,
+        "kind": kind,
+        "baseUrl": base_url,
+        "models": models,
+    });
+    if !api_key.trim().is_empty() {
+        config["apiKey"] = json!(api_key);
+    }
+    if headers.is_object() && headers.as_object().map(|value| !value.is_empty()).unwrap_or(false) {
+        config["headers"] = headers.clone();
+    }
+    if body.is_object() && body.as_object().map(|value| !value.is_empty()).unwrap_or(false) {
+        config["body"] = body.clone();
+    }
+    call(connection, "model.register", json!({ "config": config }))
+}
+
+pub fn probe(connection: &Connection) -> Result<Value, String> {
+    call(connection, "model.probe", json!({}))
+}
+
+pub fn usage_summary(
+    connection: &Connection,
+    range: &str,
+    granularity: &str,
+) -> Result<UsageSummary, String> {
+    typed(call(
+        connection,
+        "usage.summary",
+        json!({ "range": range, "granularity": granularity }),
+    )?)
+}
+
+pub fn usage_tools(connection: &Connection, range: &str) -> Result<Vec<ToolBucket>, String> {
+    typed(call(connection, "usage.tools", json!({ "range": range }))?)
+}
+
+pub fn usage_export(connection: &Connection, range: &str, format: &str) -> Result<Value, String> {
+    call(connection, "usage.export", json!({ "range": range, "format": format }))
+}
+
+pub fn cleanup_usage(connection: &Connection, keep_days: i64) -> Result<Value, String> {
+    call(connection, "usage.cleanup", json!({ "keepDays": keep_days }))
+}
+
+pub fn price_status(connection: &Connection) -> Result<Value, String> {
+    call(connection, "usage.prices", json!({}))
+}
+
+pub fn catalog_status(connection: &Connection) -> Result<Value, String> {
+    call(connection, "model.catalogStatus", json!({}))
+}
+
+pub fn catalog_search(
+    connection: &Connection,
+    query: &str,
+    provider: Option<&str>,
+    reasoning: bool,
+    limit: usize,
+) -> Result<Vec<CatalogHit>, String> {
+    typed(call(
+        connection,
+        "model.catalog",
+        json!({
+            "query": query,
+            "provider": provider,
+            "reasoning": reasoning,
+            "limit": limit,
+        }),
+    )?)
+}
+
+pub fn model_capabilities(connection: &Connection, provider: &str, model: &str) -> Result<Value, String> {
+    call(connection, "model.capabilities", json!({ "provider": provider, "model": model }))
+}
+
+pub fn sessions(connection: &Connection) -> Result<Value, String> {
+    call(connection, "session.list", json!({}))
+}
+
+pub fn session_get(connection: &Connection, id: &str) -> Result<Value, String> {
+    call(connection, "session.get", json!({ "id": id }))
+}
+
+pub fn memory_read(connection: &Connection, path: &str) -> Result<Value, String> {
+    call(connection, "memory.read", json!({ "path": path }))
+}
+
+pub fn engine_stop(connection: &Connection) -> Result<Value, String> {
+    call(connection, "engine.stop", json!({}))
 }

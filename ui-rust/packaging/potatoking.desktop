@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=PotatoKing
+Comment=A local-first personal Super-agent workspace
+Exec=potatoking
+Icon=potatoking
+Terminal=false
+Categories=Development;
+StartupWMClass=potatoking

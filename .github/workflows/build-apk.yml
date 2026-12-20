@@ -31,7 +31,7 @@ jobs:
   package:
     name: Build ${{ matrix.format }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       BUILD: ${{ inputs.only == '' || inputs.only == matrix.format }}
     strategy:
@@ -41,28 +41,22 @@ jobs:
         include:
           - format: apk
             runner: ubuntu-24.04
-            task: :android:app:assembleDebug
-            artifact: android/app/build/outputs/apk/debug/*.apk
+            artifact: ui-android/target/debug/apk/potatoking.apk
           - format: exe
             runner: windows-2025
-            task: :desktop:packageExe
-            artifact: desktop/build/compose/binaries/main/exe/*.exe
+            artifact: ui-rust/target/release/potatoking.exe
           - format: deb
             runner: ubuntu-24.04
-            task: :desktop:packageDeb
-            artifact: desktop/build/compose/binaries/main/deb/*.deb
+            artifact: ui-rust/target/debian/*.deb
           - format: rpm
             runner: ubuntu-24.04
-            task: :desktop:packageRpm
-            artifact: desktop/build/compose/binaries/main/rpm/*.rpm
+            artifact: ui-rust/target/generate-rpm/*.rpm
           - format: arch
             runner: ubuntu-24.04
-            task: :desktop:createDistributable
             artifact: artifacts/*.pkg.tar.zst
           - format: dmg
             runner: macos-15
-            task: :desktop:packageDmg
-            artifact: desktop/build/compose/binaries/main/dmg/*.dmg
+            artifact: ui-rust/target/potatoking.dmg
     defaults:
       run:
         shell: bash
@@ -71,85 +65,107 @@ jobs:
         uses: actions/checkout@v4
 
       - if: ${{ env.BUILD == 'true' }}
+        uses: dtolnay/rust-toolchain@stable
+
+      - if: ${{ env.BUILD == 'true' && matrix.format == 'apk' }}
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - if: ${{ env.BUILD == 'true' }}
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            ui-rust -> target
+            ui-android -> target
+
+      - if: ${{ env.BUILD == 'true' && matrix.format == 'apk' }}
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - if: ${{ env.BUILD == 'true' }}
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - if: ${{ env.BUILD == 'true' }}
+      - if: ${{ env.BUILD == 'true' && matrix.format == 'apk' }}
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platforms;android-37.0 build-tools;37.0.0'
+          packages: 'platforms;android-35 build-tools;35.0.0'
 
-      - if: ${{ env.BUILD == 'true' }}
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Verify SDK and wrapper inputs
-        if: ${{ env.BUILD == 'true' }}
+      - if: ${{ env.BUILD == 'true' && matrix.format == 'apk' }}
         run: |
-          test -f gradle/wrapper/gradle-wrapper.jar
-          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
-          test -d "$ANDROID_HOME/build-tools/37.0.0"
-          printf 'sdk.dir=%s\n' "${ANDROID_HOME//\\//}" > local.properties
-          cat gradle/wrapper/gradle-wrapper.properties
+          sdkmanager 'ndk;29.0.14206865'
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/29.0.14206865" >> "$GITHUB_ENV"
+          cargo install cargo-apk --locked
 
-      - name: Build and test engine
-        if: ${{ env.BUILD == 'true' }}
-        working-directory: engine-rust
+      - if: ${{ env.BUILD == 'true' && matrix.format == 'apk' }}
+        working-directory: ui-android
         run: |
           set -o pipefail
-          cargo build --release 2>&1 | tee engine-build.log
-          cargo test --release 2>&1 | tee engine-test.log
+          cargo apk build --target aarch64-linux-android 2>&1 | tee apk-build.log
+          ls -l target/debug/apk
 
-      - name: Prepare native engine runtime
-        if: ${{ env.BUILD == 'true' && matrix.format != 'apk' }}
-        run: python scripts/package-runtime.py
-
-      - name: Install Linux packaging tools
-        if: ${{ env.BUILD == 'true' && runner.os == 'Linux' && matrix.format != 'apk' }}
+      - if: ${{ env.BUILD == 'true' && matrix.format != 'apk' && runner.os == 'Linux' }}
         run: |
           sudo apt-get update
-          sudo apt-get install -y rpm fakeroot zstd
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-xcb-dev libgl1-mesa-dev libegl1-mesa-dev libfontconfig1-dev pkg-config zstd
 
-      - name: Test shared interface and build
-        if: ${{ env.BUILD == 'true' && runner.os != 'Windows' }}
+      - if: ${{ env.BUILD == 'true' && matrix.format != 'apk' }}
+        working-directory: ui-rust
         run: |
           set -o pipefail
-          chmod +x gradlew
-          ./gradlew :shared:desktopTest '${{ matrix.task }}' --no-daemon --stacktrace --console=plain 2>&1 | tee gradle-build.log
+          cargo build --release 2>&1 | tee build.log
+          cargo test --release 2>&1 | tee test.log
 
-      - name: Test shared interface and build on Windows
-        if: ${{ env.BUILD == 'true' && runner.os == 'Windows' }}
-        shell: pwsh
+      - if: ${{ env.BUILD == 'true' && matrix.format == 'deb' }}
+        working-directory: ui-rust
         run: |
-          & .\gradlew.bat :shared:desktopTest '${{ matrix.task }}' --no-daemon --stacktrace --console=plain 2>&1 | Tee-Object -FilePath gradle-build.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo install cargo-deb --locked
+          cargo deb --no-build
+          ls -l target/debian
 
-      - name: Create Arch package
-        if: ${{ env.BUILD == 'true' && matrix.format == 'arch' }}
-        run: python scripts/package-arch.py
+      - if: ${{ env.BUILD == 'true' && matrix.format == 'rpm' }}
+        working-directory: ui-rust
+        run: |
+          cargo install cargo-generate-rpm --locked
+          cargo generate-rpm
+          ls -l target/generate-rpm
 
-      - name: Upload build artifact
-        if: ${{ env.BUILD == 'true' }}
+      - if: ${{ env.BUILD == 'true' && matrix.format == 'arch' }}
+        run: python3 scripts/package-arch.py
+
+      - if: ${{ env.BUILD == 'true' && matrix.format == 'dmg' }}
+        run: |
+          APP=ui-rust/target/PotatoKing.app
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp ui-rust/target/release/potatoking "$APP/Contents/MacOS/potatoking"
+          cp docs/logo.png "$APP/Contents/Resources/potatoking.png"
+          cat > "$APP/Contents/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>CFBundleName</key><string>PotatoKing</string>
+            <key>CFBundleDisplayName</key><string>PotatoKing</string>
+            <key>CFBundleIdentifier</key><string>sandrone.potatoking</string>
+            <key>CFBundleExecutable</key><string>potatoking</string>
+            <key>CFBundleIconFile</key><string>potatoking</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>0.0.1</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          PLIST
+          hdiutil create -volname PotatoKing -srcfolder ui-rust/target/PotatoKing.app -ov -format UDZO ui-rust/target/potatoking.dmg
+
+      - if: ${{ env.BUILD == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: potatoking-${{ matrix.format }}
           path: ${{ matrix.artifact }}
           if-no-files-found: error
 
-      - name: Upload diagnostics
-        if: ${{ env.BUILD == 'true' && always() }}
+      - if: ${{ env.BUILD == 'true' && always() }}
         uses: actions/upload-artifact@v4
         with:
           name: diagnostics-${{ matrix.format }}
           path: |
-            gradle-build.log
-            engine-rust/*.log
-            shared/build/test-results/**
-            shared/build/reports/tests/**
+            ui-rust/*.log
+            ui-android/*.log
           if-no-files-found: warn

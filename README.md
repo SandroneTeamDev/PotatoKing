@@ -12,14 +12,14 @@ A local-first, continuously running personal Super-agent built around an event-f
 ## Features and direction
 
 - **Event-flow workspace** — inspect Triggers, Router decisions, Worker activity, tool arguments, and results in an expandable timeline.
-- **Adaptive native interface** — Compose Multiplatform on Material Design 3 with dynamic color where available. One shared UI switches between a touch-first mobile shell (bottom navigation, tonal cards, large targets) and a desktop shell (sidebar, dense rows, monospace metadata, status bar) at an 840 dp breakpoint.
+- **Adaptive native interface** — a single Rust and egui interface with a Material 3 brand palette. It switches between a touch-first mobile shell (bottom navigation, tonal cards, large targets) and a desktop shell (sidebar, dense rows, monospace metadata, status bar) at an 840 point breakpoint, with phone and tablet layouts sharing one codebase.
 - **Chinese by default** — the whole interface ships in Simplified Chinese, with an English switch in Settings that persists locally. Engine events, statuses, roles, and error categories are translated on the client, so the engine keeps one canonical vocabulary.
-- **Single-kernel engine** — a native Rust CLI owns all Agent state and execution, ZCode-style: the interface is a thin renderer that talks to it over authenticated loopback JSON-RPC, and every Agent capability lives in one process with one source of truth.
+- **Single-kernel engine** — a native Rust engine owns all Agent state and execution, ZCode-style: the interface is a thin renderer that talks to it over authenticated loopback JSON-RPC, and every Agent capability lives in one process with one source of truth. On every platform the engine runs in-process behind the same loopback contract.
 - **Two-layer orchestration** — a lightweight Router batches and dispatches incoming Triggers; Workers execute in isolated worktrees with per-agent Markdown memory.
 - **Event-driven core** — two-level filtering (deterministic fast path, semantic slow path), thread subscriptions with direct dispatch, Inline & Spill context with chain-of-recall, and speculative execution.
 - **Full-duplex interaction** — long-running tools run through `start` / `stop`; results stream back as new events while the conversation keeps moving.
 - **Self-healing Watchdog** — an independent control loop monitors every Worker for stalls and off-track work, and can be queried in plain language.
-- **Local persistence** — SQLite keeps sessions, tasks, events, and usage on the device; no hosted backend.
+- **Local persistence** — an append-only journal keeps sessions, tasks, events, and usage on the device; no hosted backend.
 - **Pluggable models** — OpenAI-compatible protocols, Anthropic, Gemini, and local inference (Ollama, llama.cpp, LM Studio, MNN), with per-task model routing and custom headers.
 
 This is an early development preview, not a feature-complete release. Capabilities are not considered complete merely because their configuration or interface is present.
