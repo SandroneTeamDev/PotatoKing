@@ -1,0 +1,173 @@
+// Copyright © SixtyFPS GmbH <info@slint.dev>
+// SPDX-License-Identifier: MIT
+
+import { MaterialSchemes, MaterialScheme } from "material_schemes.slint";
+import { MaterialConfig } from "material_config.slint";
+
+export global MaterialPalette {
+    out property <color> primary: root.scheme.primary;
+    out property <color> surface_tint: root.scheme.surfaceTint;
+    out property <color> on_primary: root.scheme.onPrimary;
+    out property <color> primary_container: root.scheme.primaryContainer;
+    out property <color> on_primary_container: root.scheme.onPrimaryContainer;
+    out property <color> secondary: root.scheme.secondary;
+    out property <color> on_secondary: root.scheme.onSecondary;
+    out property <color> secondary_container: root.scheme.secondaryContainer.with_alpha(MaterialConfig.translucent ? 86% : 100%);
+    out property <color> on_secondary_container: root.scheme.onSecondaryContainer;
+    out property <color> tertiary: root.scheme.tertiary;
+    out property <color> on_tertiary: root.scheme.onTertiary;
+    out property <color> tertiary_container: root.scheme.tertiaryContainer.with_alpha(MaterialConfig.translucent ? 86% : 100%);
+    out property <color> on_tertiary_container: root.scheme.onTertiaryContainer;
+    out property <color> error: root.scheme.error;
+    out property <color> on_error: root.scheme.onError;
+    out property <color> error_container: root.scheme.errorContainer.with_alpha(MaterialConfig.translucent ? 86% : 100%);
+    out property <color> on_error_container: root.scheme.onErrorContainer;
+    out property <color> background: root.scheme.background.with_alpha(MaterialConfig.translucent ? 86% : 100%);
+    out property <color> on_background: root.scheme.onBackground;
+    out property <color> surface: root.scheme.surface.with_alpha(MaterialConfig.translucent ? 86% : 100%);
+    out property <color> on_surface: root.scheme.onSurface;
+    out property <color> surface_variant: root.scheme.surfaceVariant;
+    out property <color> on_surface_variant: root.scheme.onSurfaceVariant;
+    out property <color> outline: root.scheme.outline;
+    out property <color> outline_variant: root.scheme.outlineVariant;
+    out property <color> shadow: root.scheme.shadow;
+    out property <color> scrim: root.scheme.scrim;
+    out property <color> inverse_surface: root.scheme.inverseSurface;
+    out property <color> inverse_on_surface: root.scheme.inverseOnSurface;
+    out property <color> inverse_primary: root.scheme.inversePrimary;
+    out property <color> primary_fixed: root.scheme.primaryFixed;
+    out property <color> on_primary_fixed: root.scheme.onPrimaryFixed;
+    out property <color> primary_fixed_dim: root.scheme.primaryFixedDim;
+    out property <color> on_primary_fixed_variant: root.scheme.onPrimaryFixedVariant;
+    out property <color> secondary_fixed: root.scheme.secondaryFixed;
+    out property <color> on_secondary_fixed: root.scheme.onSecondaryFixed;
+    out property <color> secondary_fixed_dim: root.scheme.secondaryFixedDim;
+    out property <color> on_secondary_fixed_variant: root.scheme.onSecondaryFixedVariant;
+    out property <color> tertiary_fixed: root.scheme.tertiaryFixed;
+    out property <color> on_tertiary_fixed: root.scheme.onTertiaryFixed;
+    out property <color> tertiary_fixed_dim: root.scheme.tertiaryFixedDim;
+    out property <color> on_tertiary_fixed_variant: root.scheme.onTertiaryFixedVariant;
+    out property <color> surface_dim: root.scheme.surfaceDim;
+    out property <color> surface_bright: root.scheme.surfaceBright;
+    out property <color> surface_container_lowest: root.scheme.surfaceContainerLowest.with_alpha(MaterialConfig.translucent ? 86% : 100%);
+    out property <color> surface_container_low: root.scheme.surfaceContainerLow.with_alpha(MaterialConfig.translucent ? 86% : 100%);
+    out property <color> surface_container: root.scheme.surfaceContainer.with_alpha(MaterialConfig.translucent ? 86% : 100%);
+    out property <color> surface_container_high: root.scheme.surfaceContainerHigh.with_alpha(MaterialConfig.translucent ? 86% : 100%);
+    out property <color> surface_container_highest: root.scheme.surfaceContainerHighest.with_alpha(MaterialConfig.translucent ? 86% : 100%);
+    out property <color> shadow_15: #000000.with_alpha(15%);
+    out property <color> shadow_30: #000000.with_alpha(30%);
+    out property <float> state_layer_opacity_hover: 8%;
+    out property <float> state_layer_opacity_focus: 10%;
+    out property <float> state_layer_opacity_press: 10%;
+    out property <float> state_layer_opacity_disabled: 12%;
+    out property <float> state_layer_opacity_drag: 16%;
+    out property <float> disable_opacity: 38%;
+    out property <color> background_modal: #000000.with_alpha(50%);
+
+    in property <MaterialSchemes> schemes: {
+        light: {
+            primary: rgb(115, 204, 201),
+            surfaceTint: rgb(115, 204, 201),
+            onPrimary: rgb(0, 37, 36),
+            primaryContainer: rgb(235, 248, 245),
+            onPrimaryContainer: rgb(0, 37, 36),
+            secondary: rgb(46, 116, 111),
+            onSecondary: rgb(255, 255, 255),
+            secondaryContainer: rgb(213, 237, 232),
+            onSecondaryContainer: rgb(30, 82, 77),
+            tertiary: rgb(69, 98, 118),
+            onTertiary: rgb(255, 255, 255),
+            tertiaryContainer: rgb(201, 230, 251),
+            onTertiaryContainer: rgb(11, 40, 55),
+            error: rgb(179, 38, 30),
+            onError: rgb(255, 255, 255),
+            errorContainer: rgb(249, 222, 220),
+            onErrorContainer: rgb(65, 14, 11),
+            background: rgb(239, 244, 243),
+            onBackground: rgb(32, 51, 48),
+            surface: rgb(255, 255, 255),
+            onSurface: rgb(32, 51, 48),
+            surfaceVariant: rgb(234, 241, 238),
+            onSurfaceVariant: rgb(102, 121, 116),
+            outline: rgb(188, 205, 199),
+            outlineVariant: rgb(224, 233, 229),
+            shadow: rgb(0, 0, 0),
+            scrim: rgb(0, 0, 0),
+            inverseSurface: rgb(44, 49, 49),
+            inverseOnSurface: rgb(239, 245, 244),
+            inversePrimary: rgb(154, 219, 216),
+            primaryFixed: rgb(189, 235, 232),
+            onPrimaryFixed: rgb(0, 37, 36),
+            primaryFixedDim: rgb(115, 204, 201),
+            onPrimaryFixedVariant: rgb(27, 86, 85),
+            secondaryFixed: rgb(214, 236, 234),
+            onSecondaryFixed: rgb(14, 37, 36),
+            secondaryFixedDim: rgb(180, 214, 211),
+            onSecondaryFixedVariant: rgb(46, 76, 75),
+            tertiaryFixed: rgb(201, 230, 251),
+            onTertiaryFixed: rgb(11, 40, 55),
+            tertiaryFixedDim: rgb(169, 204, 227),
+            onTertiaryFixedVariant: rgb(44, 74, 93),
+            surfaceDim: rgb(220, 228, 228),
+            surfaceBright: rgb(254, 255, 255),
+            surfaceContainerLowest: rgb(255, 255, 255),
+            surfaceContainerLow: rgb(247, 250, 248),
+            surfaceContainer: rgb(238, 244, 241),
+            surfaceContainerHigh: rgb(231, 239, 235),
+            surfaceContainerHighest: rgb(221, 232, 226),
+        },
+        dark: {
+            primary: rgb(115, 204, 201),
+            surfaceTint: rgb(115, 204, 201),
+            onPrimary: rgb(0, 37, 36),
+            primaryContainer: rgb(32, 65, 56),
+            onPrimaryContainer: rgb(191, 237, 220),
+            secondary: rgb(131, 204, 181),
+            onSecondary: rgb(14, 37, 36),
+            secondaryContainer: rgb(36, 72, 58),
+            onSecondaryContainer: rgb(197, 235, 215),
+            tertiary: rgb(173, 202, 225),
+            onTertiary: rgb(15, 40, 56),
+            tertiaryContainer: rgb(44, 74, 93),
+            onTertiaryContainer: rgb(212, 233, 251),
+            error: rgb(242, 184, 181),
+            onError: rgb(96, 20, 16),
+            errorContainer: rgb(140, 29, 24),
+            onErrorContainer: rgb(249, 222, 220),
+            background: rgb(16, 25, 23),
+            onBackground: rgb(229, 240, 234),
+            surface: rgb(24, 36, 32),
+            onSurface: rgb(229, 240, 234),
+            surfaceVariant: rgb(38, 49, 49),
+            onSurfaceVariant: rgb(159, 181, 169),
+            outline: rgb(68, 93, 79),
+            outlineVariant: rgb(43, 64, 51),
+            shadow: rgb(0, 0, 0),
+            scrim: rgb(0, 0, 0),
+            inverseSurface: rgb(226, 234, 234),
+            inverseOnSurface: rgb(43, 50, 50),
+            inversePrimary: rgb(44, 117, 115),
+            primaryFixed: rgb(189, 235, 232),
+            onPrimaryFixed: rgb(0, 37, 36),
+            primaryFixedDim: rgb(115, 204, 201),
+            onPrimaryFixedVariant: rgb(27, 86, 85),
+            secondaryFixed: rgb(214, 236, 234),
+            onSecondaryFixed: rgb(14, 37, 36),
+            secondaryFixedDim: rgb(180, 214, 211),
+            onSecondaryFixedVariant: rgb(46, 76, 75),
+            tertiaryFixed: rgb(201, 230, 251),
+            onTertiaryFixed: rgb(11, 40, 55),
+            tertiaryFixedDim: rgb(169, 204, 227),
+            onTertiaryFixedVariant: rgb(44, 74, 93),
+            surfaceDim: rgb(19, 22, 22),
+            surfaceBright: rgb(46, 57, 57),
+            surfaceContainerLowest: rgb(17, 28, 22),
+            surfaceContainerLow: rgb(29, 44, 36),
+            surfaceContainer: rgb(34, 51, 42),
+            surfaceContainerHigh: rgb(42, 61, 50),
+            surfaceContainerHighest: rgb(49, 72, 57),
+        },
+    };
+
+    property <MaterialScheme> scheme: MaterialConfig.dark ? root.schemes.dark : root.schemes.light;
+}

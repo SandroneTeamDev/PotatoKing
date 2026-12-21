@@ -1,15 +1,25 @@
 use crate::client::{self, Connection};
 use crate::host;
-use crate::model::{CatalogHit, ChatMessage, MessageAuthor, Snapshot, Tab, ToolBucket, UsageSummary};
-use crate::screens;
-use crate::text::{now_ms, status, tr, Language};
-use crate::theme::{self, Palette, SurfaceEffect, ThemeMode};
-use crate::widgets;
-use eframe::egui::{self, Align, ColorImage, FontData, FontDefinitions, FontFamily, Layout, TextureHandle, TextureOptions, Vec2};
+use crate::model::{
+    CatalogHit, ChatMessage, MessageAuthor, Snapshot, Tab, ToolBucket, UsageSummary,
+};
+use crate::text::{
+    error_label, format_cost, format_count, format_duration, format_percent, format_relative,
+    now_ms, short_id, status, tr, Language,
+};
+use crate::theme::{SurfaceEffect, ThemeMode};
+use crate::{
+    AppData, BarItem, CatalogItem, ChatItem, ChoiceItem, CompositionItem, ErrorRow, FlowItem,
+    HeatItem, KeyValueItem, Labels, Logic, MainWindow, MaterialConfig, MetricItem, ModelRow,
+    ProviderItem, RoleRow, SessionRow, TaskItem, ToolRow,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel, Weak};
+use std::cell::RefCell;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::time::{Duration, Instant};
 
@@ -61,7 +71,7 @@ impl ProviderDraft {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase")]
 pub struct SavedState {
     pub language: Language,
     pub theme: ThemeMode,
@@ -95,7 +105,11 @@ pub enum Reply {
     Snapshot(Result<Snapshot, String>),
     Submitted(Result<Value, String>),
     Cancelled(Result<Value, String>),
-    Usage(Result<(UsageSummary, Vec<ToolBucket>), String>),
+    Usage(
+        String,
+        String,
+        Result<(UsageSummary, Vec<ToolBucket>), String>,
+    ),
     Watchdog(Result<Value, String>),
     Register(Result<Value, String>),
     Probe(Result<Value, String>),
@@ -115,7 +129,6 @@ pub struct App {
     pub tab: Tab,
     pub saved: SavedState,
     pub messages: Vec<ChatMessage>,
-    pub input: String,
     pub busy: bool,
     pub status: String,
     pub refreshing: bool,
@@ -135,7 +148,6 @@ pub struct App {
     pub session_filter: String,
     pub session_detail: Value,
     pub export_notice: String,
-    pub cleanup_days: String,
     pub prices: Value,
     pub catalog_status: Value,
     pub catalog_query: String,
@@ -147,28 +159,32 @@ pub struct App {
     pub flow_kind: String,
     pub memory_path: String,
     pub memory_content: String,
-    pub palette: Palette,
-    pub logo: Option<TextureHandle>,
     sender: Sender<Reply>,
     receiver: Receiver<Reply>,
     dirty: bool,
+    pub ui_dirty: bool,
+    snapshot_sig: Vec<u8>,
+    labels_language: Option<Language>,
     last_save: Instant,
 }
 
 impl App {
-    pub fn new(ctx: &egui::Context, data_dir: PathBuf) -> Self {
+    pub fn new(data_dir: PathBuf) -> Self {
+        let mut app = Self::offline(data_dir);
+        app.connect();
+        app
+    }
+
+    pub fn offline(data_dir: PathBuf) -> Self {
         let saved = load_saved(&data_dir);
         let messages = saved.messages.clone();
         let (sender, receiver) = channel();
-        let logo = load_logo(ctx);
-        let palette = theme::apply(ctx, saved.theme, saved.font_scale);
         let mut app = Self {
             data_dir,
             connection: None,
             snapshot: Snapshot::default(),
             tab: Tab::Chat,
             messages,
-            input: String::new(),
             busy: false,
             status: "正在启动本地引擎".to_string(),
             refreshing: false,
@@ -188,7 +204,6 @@ impl App {
             session_filter: String::new(),
             session_detail: Value::Null,
             export_notice: String::new(),
-            cleanup_days: "90".to_string(),
             prices: Value::Null,
             catalog_status: Value::Null,
             catalog_query: String::new(),
@@ -200,15 +215,21 @@ impl App {
             flow_kind: String::new(),
             memory_path: String::new(),
             memory_content: String::new(),
-            palette,
-            logo,
             sender,
             receiver,
             dirty: false,
+            ui_dirty: true,
+            snapshot_sig: Vec::new(),
+            labels_language: None,
             last_save: Instant::now(),
             saved,
         };
-        app.connect();
+        app.saved.font_scale = app.saved.font_scale.clamp(0.8, 1.5);
+        app.announced.extend(
+            app.messages
+                .iter()
+                .filter_map(|message| message.id.strip_prefix("task-").map(str::to_string)),
+        );
         app
     }
 
@@ -240,7 +261,9 @@ impl App {
     where
         F: FnOnce(&Connection, &Sender<Reply>) + Send + 'static,
     {
-        let Some(connection) = self.connection.clone() else { return };
+        let Some(connection) = self.connection.clone() else {
+            return;
+        };
         let sender = self.sender.clone();
         std::thread::spawn(move || action(&connection, &sender));
     }
@@ -265,16 +288,19 @@ impl App {
         let range = self.saved.usage_range.clone();
         let granularity = self.saved.granularity.clone();
         self.spawn(move |connection, sender| {
-            let result = client::usage_summary(connection, &range, &granularity)
-                .and_then(|summary| client::usage_tools(connection, &range).map(|tools| (summary, tools)));
-            let _ = sender.send(Reply::Usage(result));
+            let result =
+                client::usage_summary(connection, &range, &granularity).and_then(|summary| {
+                    client::usage_tools(connection, &range).map(|tools| (summary, tools))
+                });
+            let _ = sender.send(Reply::Usage(range, granularity, result));
         });
     }
 
     pub fn load_metadata(&mut self) {
         self.spawn(|connection, sender| {
-            let result = client::price_status(connection)
-                .and_then(|prices| client::catalog_status(connection).map(|catalog| (prices, catalog)));
+            let result = client::price_status(connection).and_then(|prices| {
+                client::catalog_status(connection).map(|catalog| (prices, catalog))
+            });
             let _ = sender.send(Reply::Metadata(result));
         });
     }
@@ -288,12 +314,11 @@ impl App {
         }
     }
 
-    pub fn send(&mut self) {
-        let text = self.input.trim().to_string();
+    pub fn send(&mut self, text: String) -> bool {
+        let text = text.trim().to_string();
         if text.is_empty() || self.busy || self.connection.is_none() {
-            return;
+            return false;
         }
-        self.input.clear();
         self.busy = true;
         let id = format!("user-{}", now_ms());
         self.messages.push(ChatMessage {
@@ -308,6 +333,7 @@ impl App {
         self.spawn(move |connection, sender| {
             let _ = sender.send(Reply::Submitted(client::submit(connection, &text)));
         });
+        true
     }
 
     pub fn cancel(&mut self, worker_id: String) {
@@ -318,7 +344,7 @@ impl App {
 
     pub fn ask_watchdog(&mut self) {
         let question = self.watchdog_question.trim().to_string();
-        if question.is_empty() || self.watchdog_busy {
+        if question.is_empty() || self.watchdog_busy || self.connection.is_none() {
             return;
         }
         self.watchdog_busy = true;
@@ -328,7 +354,26 @@ impl App {
     }
 
     pub fn register(&mut self) {
-        if self.provider_busy {
+        if self.provider_busy || self.connection.is_none() {
+            return;
+        }
+        self.provider.id = self.provider.id.trim().to_string();
+        self.provider.base_url = self.provider.base_url.trim().to_string();
+        let valid = !self.provider.id.is_empty()
+            && !self.provider.base_url.is_empty()
+            && !self.provider.model_list().is_empty()
+            && [&self.provider.headers, &self.provider.body]
+                .iter()
+                .all(|text| {
+                    serde_json::from_str::<Value>(text).is_ok_and(|value| value.is_object())
+                });
+        if !valid {
+            self.provider_notice = tr(
+                self.saved.language,
+                "请填写服务商、地址和模型；请求头与请求体必须是 JSON 对象。",
+                "Enter a provider, URL and model. Headers and body must be JSON objects.",
+            )
+            .to_string();
             return;
         }
         self.provider_busy = true;
@@ -349,7 +394,7 @@ impl App {
     }
 
     pub fn probe(&mut self) {
-        if self.provider_busy {
+        if self.provider_busy || self.connection.is_none() {
             return;
         }
         self.provider_busy = true;
@@ -359,7 +404,7 @@ impl App {
     }
 
     pub fn search_catalog(&mut self) {
-        if self.catalog_busy {
+        if self.catalog_busy || self.connection.is_none() {
             return;
         }
         self.catalog_busy = true;
@@ -367,11 +412,7 @@ impl App {
         let reasoning = self.catalog_reasoning;
         self.spawn(move |connection, sender| {
             let _ = sender.send(Reply::Catalog(client::catalog_search(
-                connection,
-                &query,
-                None,
-                reasoning,
-                100,
+                connection, &query, None, reasoning, 100,
             )));
         });
     }
@@ -403,8 +444,7 @@ impl App {
         });
     }
 
-    pub fn cleanup(&mut self) {
-        let days = self.cleanup_days.parse::<i64>().unwrap_or(90).clamp(1, 3650);
+    pub fn cleanup(&mut self, days: i64) {
         self.spawn(move |connection, sender| {
             let _ = sender.send(Reply::Cleanup(client::cleanup_usage(connection, days)));
         });
@@ -428,6 +468,7 @@ impl App {
 
     pub fn mark_dirty(&mut self) {
         self.dirty = true;
+        self.ui_dirty = true;
     }
 
     fn drain(&mut self) {
@@ -439,21 +480,29 @@ impl App {
                     self.refresh();
                     self.load_usage();
                     self.load_metadata();
+                    self.ui_dirty = true;
                 }
                 Reply::Connected(Err(error)) => {
                     self.status = error;
                     self.connection = None;
+                    self.ui_dirty = true;
                 }
                 Reply::Snapshot(Ok(snapshot)) => {
                     self.refreshing = false;
+                    let signature = snapshot_signature(&snapshot);
                     self.snapshot = snapshot;
                     self.status = self.snapshot.message.clone();
                     self.announce_finished_tasks();
+                    if signature != self.snapshot_sig {
+                        self.snapshot_sig = signature;
+                        self.ui_dirty = true;
+                    }
                 }
                 Reply::Snapshot(Err(error)) => {
                     self.refreshing = false;
                     self.snapshot.connected = false;
                     self.status = error;
+                    self.ui_dirty = true;
                 }
                 Reply::Submitted(result) => {
                     self.busy = false;
@@ -471,7 +520,11 @@ impl App {
                                     "Task recorded as a Trigger. The Router is waiting for a model before dispatching a worker.",
                                 )
                             } else {
-                                tr(self.saved.language, "触发已进入路由队列。", "Trigger queued for the Router.")
+                                tr(
+                                    self.saved.language,
+                                    "触发已进入路由队列。",
+                                    "Trigger queued for the Router.",
+                                )
                             };
                             self.messages.push(ChatMessage {
                                 id: format!("engine-{}", now_ms()),
@@ -494,17 +547,24 @@ impl App {
                             });
                         }
                     }
+                    self.mark_dirty();
                     self.refresh();
                 }
-                Reply::Usage(Ok((summary, tools))) => {
-                    self.usage = Some(summary);
-                    self.usage_tools = tools;
+                Reply::Usage(range, granularity, result) => {
                     self.usage_loading = false;
-                    self.usage_error.clear();
-                }
-                Reply::Usage(Err(error)) => {
-                    self.usage_loading = false;
-                    self.usage_error = error;
+                    if range != self.saved.usage_range || granularity != self.saved.granularity {
+                        self.load_usage();
+                        continue;
+                    }
+                    match result {
+                        Ok((summary, tools)) => {
+                            self.usage = Some(summary);
+                            self.usage_tools = tools;
+                            self.usage_error.clear();
+                        }
+                        Err(error) => self.usage_error = error,
+                    }
+                    self.ui_dirty = true;
                 }
                 Reply::Cancelled(result) => {
                     if result.is_err() {
@@ -540,6 +600,7 @@ impl App {
                                 self.saved.providers.push(draft);
                             }
                             self.mark_dirty();
+                            self.ui_dirty = true;
                             self.refresh();
                         }
                         Err(error) => self.provider_notice = format!("操作失败：{error}"),
@@ -549,7 +610,11 @@ impl App {
                     self.provider_busy = false;
                     self.provider_notice = match result {
                         Ok(value) => {
-                            if value.get("healthy").and_then(Value::as_bool).unwrap_or(false) {
+                            if value
+                                .get("healthy")
+                                .and_then(Value::as_bool)
+                                .unwrap_or(false)
+                            {
                                 "服务商响应正常。".to_string()
                             } else {
                                 "服务商未响应。".to_string()
@@ -565,14 +630,17 @@ impl App {
                         Ok(hits) => self.catalog_hits = hits,
                         Err(error) => self.provider_notice = format!("目录查询失败：{error}"),
                     }
+                    self.ui_dirty = true;
                 }
                 Reply::Capabilities(result) => {
                     self.capabilities = result.unwrap_or(Value::Null);
+                    self.ui_dirty = true;
                 }
                 Reply::Metadata(result) => {
                     if let Ok((prices, catalog)) = result {
                         self.prices = prices;
                         self.catalog_status = catalog;
+                        self.ui_dirty = true;
                     }
                 }
                 Reply::Exported(result) => {
@@ -583,7 +651,10 @@ impl App {
                 }
                 Reply::Cleanup(result) => {
                     self.export_notice = match result {
-                        Ok(value) => format!("已清理 {} 条用量记录", value.get("deleted").and_then(Value::as_u64).unwrap_or(0)),
+                        Ok(value) => format!(
+                            "已清理 {} 条用量记录",
+                            value.get("deleted").and_then(Value::as_u64).unwrap_or(0)
+                        ),
                         Err(error) => format!("清理失败：{error}"),
                     };
                     self.refresh();
@@ -591,6 +662,7 @@ impl App {
                 }
                 Reply::Session(result) => {
                     self.session_detail = result.unwrap_or(Value::Null);
+                    self.ui_dirty = true;
                 }
                 Reply::Memory(result) => {
                     self.memory_content = match result {
@@ -612,7 +684,8 @@ impl App {
             .tasks
             .iter()
             .filter(|task| {
-                (task.status == "done" || task.status == "failed") && !self.announced.contains(&task.id)
+                (task.status == "done" || task.status == "failed")
+                    && !self.announced.contains(&task.id)
             })
             .cloned()
             .collect();
@@ -621,13 +694,22 @@ impl App {
             let result = task
                 .result
                 .as_ref()
-                .and_then(|value| value.as_str().map(str::to_string).or_else(|| Some(value.to_string())))
+                .and_then(|value| {
+                    value
+                        .as_str()
+                        .map(str::to_string)
+                        .or_else(|| Some(value.to_string()))
+                })
                 .unwrap_or_default();
             self.messages.push(ChatMessage {
                 id: format!("task-{}", task.id),
                 author: MessageAuthor::Engine,
                 text: if result.is_empty() {
-                    format!("{}：{}", status(self.saved.language, &task.status), task.title)
+                    format!(
+                        "{}：{}",
+                        status(self.saved.language, &task.status),
+                        task.title
+                    )
                 } else {
                     result
                 },
@@ -636,137 +718,12 @@ impl App {
                 timestamp: now_ms(),
             });
             self.mark_dirty();
+            self.ui_dirty = true;
         }
         if self.messages.len() > 300 {
             let excess = self.messages.len() - 300;
             self.messages.drain(..excess);
-        }
-    }
-
-    fn navigation(&mut self, ctx: &egui::Context, compact: bool) {
-        if compact {
-            egui::TopBottomPanel::top("mobile_header").show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    if let Some(logo) = &self.logo {
-                        ui.add(egui::Image::new((logo.id(), Vec2::splat(36.0))).rounding(9.0));
-                    }
-                    ui.vertical(|ui| {
-                        ui.heading("PotatoKing");
-                        ui.label(egui::RichText::new(&self.status).small().color(self.palette.faint));
-                    });
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if widgets::secondary_button(ui, "↻", &self.palette).clicked() {
-                            self.refresh();
-                        }
-                    });
-                });
-            });
-            egui::TopBottomPanel::bottom("mobile_nav").show(ctx, |ui| {
-                ui.columns(4, |columns| {
-                    for (index, tab) in Tab::ALL.into_iter().enumerate() {
-                        let label = match tab {
-                            Tab::Chat => tr(self.saved.language, "对话", "Chat"),
-                            Tab::Flows => tr(self.saved.language, "事件", "Flows"),
-                            Tab::Usage => tr(self.saved.language, "用量", "Usage"),
-                            Tab::Settings => tr(self.saved.language, "设置", "Settings"),
-                        };
-                        if widgets::selectable_tab(&mut columns[index], label, self.tab == tab, &self.palette).clicked() {
-                            self.set_tab(tab);
-                        }
-                    }
-                });
-            });
-        } else {
-            egui::SidePanel::left("sidebar")
-                .resizable(false)
-                .exact_width(214.0)
-                .show(ctx, |ui| {
-                    ui.add_space(12.0);
-                    ui.horizontal(|ui| {
-                        if let Some(logo) = &self.logo {
-                            ui.add(egui::Image::new((logo.id(), Vec2::splat(42.0))).rounding(11.0));
-                        }
-                        ui.vertical(|ui| {
-                            ui.heading("PotatoKing");
-                            widgets::mono(ui, VERSION, &self.palette);
-                        });
-                    });
-                    ui.add_space(22.0);
-                    for tab in Tab::ALL {
-                        let label = match tab {
-                            Tab::Chat => tr(self.saved.language, "对话", "Conversation"),
-                            Tab::Flows => tr(self.saved.language, "事件时间线", "Event timeline"),
-                            Tab::Usage => tr(self.saved.language, "用量账本", "Usage ledger"),
-                            Tab::Settings => tr(self.saved.language, "工作区设置", "Workspace settings"),
-                        };
-                        let selected = self.tab == tab;
-                        if widgets::selectable_tab(ui, label, selected, &self.palette).clicked() {
-                            self.set_tab(tab);
-                        }
-                        ui.add_space(3.0);
-                    }
-                    ui.with_layout(Layout::bottom_up(Align::LEFT), |ui| {
-                        widgets::card(ui, &self.palette, |ui| {
-                            ui.horizontal(|ui| {
-                                widgets::status_dot(ui, self.snapshot.connected, &self.palette);
-                                ui.label(tr(self.saved.language, "本地引擎", "Local engine"));
-                                ui.label(if self.snapshot.connected { "online" } else { "offline" });
-                            });
-                            widgets::caption(ui, &self.status, &self.palette);
-                            widgets::key_value(
-                                ui,
-                                tr(self.saved.language, "运行时长", "uptime"),
-                                &crate::text::format_duration(self.snapshot.uptime_ms),
-                                &self.palette,
-                            );
-                        });
-                    });
-                });
-            egui::TopBottomPanel::top("desktop_header").show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    ui.heading(match self.tab {
-                        Tab::Chat => tr(self.saved.language, "对话", "Conversation"),
-                        Tab::Flows => tr(self.saved.language, "事件时间线", "Event timeline"),
-                        Tab::Usage => tr(self.saved.language, "用量账本", "Usage ledger"),
-                        Tab::Settings => tr(self.saved.language, "工作区设置", "Workspace settings"),
-                    });
-                    ui.separator();
-                    widgets::pill(
-                        ui,
-                        if self.snapshot.model_configured {
-                            tr(self.saved.language, "模型就绪", "model ready")
-                        } else {
-                            tr(self.saved.language, "模型未配置", "model off")
-                        },
-                        self.palette.primary_container,
-                        self.palette.text,
-                    );
-                    widgets::pill(
-                        ui,
-                        &format!("{} workers", self.snapshot.workers.len()),
-                        self.palette.card_high,
-                        self.palette.text,
-                    );
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if widgets::secondary_button(ui, tr(self.saved.language, "刷新", "Refresh"), &self.palette).clicked() {
-                            self.refresh();
-                        }
-                    });
-                });
-            });
-            egui::TopBottomPanel::bottom("status_bar").show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    widgets::status_dot(ui, self.snapshot.connected, &self.palette);
-                    ui.label(if self.snapshot.connected { "online" } else { "offline" });
-                    ui.separator();
-                    ui.label(format!("{} events", self.snapshot.flows.len()));
-                    ui.separator();
-                    ui.label(format!("{} workers", self.snapshot.workers.len()));
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        widgets::mono(ui, VERSION, &self.palette);
-                    });
-                });
-            });
+            self.ui_dirty = true;
         }
     }
 
@@ -778,40 +735,1136 @@ impl App {
             self.last_save = Instant::now();
         }
     }
-}
 
-impl App {
-    pub fn update_ui(&mut self, ctx: &egui::Context) {
+    pub fn apply_initial(&mut self, ui: &MainWindow) {
+        let data = ui.global::<AppData>();
+        data.set_version(VERSION.into());
+        data.set_data_dir(self.data_dir.to_string_lossy().into_owned().into());
+        data.set_language(language_wire(self.saved.language).into());
+        data.set_theme(self.saved.theme.wire().into());
+        data.set_surface(self.saved.effect.wire().into());
+        data.set_auto_refresh(self.saved.auto_refresh);
+        data.set_font_scale(self.saved.font_scale);
+        data.set_usage_range(self.saved.usage_range.clone().into());
+        data.set_usage_granularity(self.saved.granularity.clone().into());
+        ui.global::<MaterialConfig>()
+            .set_font_scale(self.saved.font_scale);
+        let material = ui.global::<MaterialConfig>();
+        material.set_dark(self.resolve_dark(ui));
+        material.set_translucent(self.saved.effect == SurfaceEffect::Translucent);
+    }
+
+    fn resolve_dark(&self, ui: &MainWindow) -> bool {
+        match self.saved.theme {
+            ThemeMode::Dark => true,
+            ThemeMode::Light => false,
+            ThemeMode::System => ui.get_system_dark(),
+        }
+    }
+
+    pub fn sync(&mut self, ui: &MainWindow) {
         self.drain();
-        self.palette = theme::apply(ctx, self.saved.theme, self.saved.font_scale);
         if self.saved.auto_refresh && self.last_refresh.elapsed() > Duration::from_secs(2) {
             self.refresh();
         }
-        let size = ctx.screen_rect().size();
-        let compact = size.x < 840.0 || size.y < 560.0;
-        self.navigation(ctx, compact);
-        egui::CentralPanel::default()
-            .frame(egui::Frame::none().fill(self.palette.background).inner_margin(egui::Margin::same(14.0)))
-            .show(ctx, |ui| match self.tab {
-                Tab::Chat => screens::chat(ui, self, compact),
-                Tab::Flows => screens::flows(ui, self, compact),
-                Tab::Usage => screens::usage(ui, self, compact),
-                Tab::Settings => screens::settings(ui, self, compact),
-            });
+        let dark = self.resolve_dark(ui);
+        if ui.global::<MaterialConfig>().get_dark() != dark {
+            ui.global::<MaterialConfig>().set_dark(dark);
+        }
+        let translucent = self.saved.effect == SurfaceEffect::Translucent;
+        if ui.global::<MaterialConfig>().get_translucent() != translucent {
+            ui.global::<MaterialConfig>().set_translucent(translucent);
+        }
+        if (ui.global::<MaterialConfig>().get_font_scale() - self.saved.font_scale).abs() > 1e-4 {
+            ui.global::<MaterialConfig>()
+                .set_font_scale(self.saved.font_scale);
+        }
+
+        let data = ui.global::<AppData>();
+        if self.labels_language != Some(self.saved.language) {
+            data.set_labels(labels(self.saved.language));
+            self.labels_language = Some(self.saved.language);
+            self.ui_dirty = true;
+        }
+        data.set_current_tab(self.tab.index() as i32);
+        data.set_connected(self.snapshot.connected);
+        data.set_model_configured(self.snapshot.model_configured);
+        data.set_worker_count(self.snapshot.workers.len() as i32);
+        data.set_event_count(self.snapshot.flows.len() as i32);
+        data.set_status_text(self.status.clone().into());
+        data.set_uptime_text(format_duration(self.snapshot.uptime_ms).into());
+        data.set_watchdog_healthy(self.snapshot.watchdog.healthy);
+        data.set_watchdog_heartbeat(
+            format_relative(self.snapshot.watchdog.last_heartbeat, now_ms()).into(),
+        );
+        data.set_watchdog_answer(self.watchdog_answer.clone().into());
+        data.set_watchdog_busy(self.watchdog_busy);
+        data.set_busy(self.busy);
+        data.set_provider_busy(self.provider_busy);
+        data.set_provider_notice(self.provider_notice.clone().into());
+        data.set_catalog_busy(self.catalog_busy);
+        data.set_capabilities_text(pretty_or_empty(&self.capabilities).into());
+        data.set_catalog_status_text(compact_or_empty(&self.catalog_status).into());
+        data.set_prices_text(pretty_or_empty(&self.prices).into());
+        data.set_usage_range(self.saved.usage_range.clone().into());
+        data.set_usage_granularity(self.saved.granularity.clone().into());
+        data.set_usage_loading(self.usage_loading);
+        data.set_usage_loaded(self.usage.is_some());
+        data.set_usage_empty(
+            self.usage
+                .as_ref()
+                .map(UsageSummary::is_empty)
+                .unwrap_or(true),
+        );
+        data.set_usage_error(self.usage_error.clone().into());
+        data.set_export_notice(self.export_notice.clone().into());
+        data.set_language(language_wire(self.saved.language).into());
+        data.set_theme(self.saved.theme.wire().into());
+        data.set_surface(self.saved.effect.wire().into());
+        data.set_auto_refresh(self.saved.auto_refresh);
+        if (data.get_font_scale() - self.saved.font_scale).abs() > 1e-4 {
+            data.set_font_scale(self.saved.font_scale);
+        }
+        data.set_memory_content(self.memory_content.clone().into());
+
+        if self.ui_dirty {
+            self.rebuild(ui);
+            self.ui_dirty = false;
+        }
         self.persist_if_needed();
-        ctx.request_repaint_after(Duration::from_millis(400));
+    }
+
+    fn rebuild(&mut self, ui: &MainWindow) {
+        let language = self.saved.language;
+        let now = now_ms();
+        let data = ui.global::<AppData>();
+
+        let messages: Vec<ChatItem> = self
+            .messages
+            .iter()
+            .map(|message| {
+                let is_user = matches!(message.author, MessageAuthor::User);
+                ChatItem {
+                    id: message.id.clone().into(),
+                    author: if is_user {
+                        tr(language, "你", "You")
+                    } else {
+                        "PotatoKing"
+                    }
+                    .into(),
+                    body: message.text.clone().into(),
+                    status: if message.status.is_empty() {
+                        SharedString::default()
+                    } else {
+                        status(language, &message.status).into()
+                    },
+                    detail: message.detail.clone().into(),
+                    time: format_relative(message.timestamp, now).into(),
+                    expanded: self.expanded.contains(&message.id),
+                    is_user,
+                }
+            })
+            .collect();
+        data.set_messages(vec_model(messages));
+
+        let mut kinds: Vec<String> = self
+            .snapshot
+            .flows
+            .iter()
+            .map(|flow| flow.kind.clone())
+            .collect();
+        kinds.sort();
+        kinds.dedup();
+        let mut kind_options = vec![ChoiceItem {
+            value: SharedString::default(),
+            label: tr(language, "全部类型", "All types").into(),
+        }];
+        kind_options.extend(kinds.iter().map(|kind| ChoiceItem {
+            value: kind.as_str().into(),
+            label: status(language, kind).into(),
+        }));
+        data.set_flow_kinds(vec_model(kind_options));
+
+        let needle = self.flow_filter.to_lowercase();
+        let flows: Vec<FlowItem> = self
+            .snapshot
+            .flows
+            .iter()
+            .rev()
+            .filter(|flow| self.flow_kind.is_empty() || flow.kind == self.flow_kind)
+            .filter(|flow| {
+                needle.is_empty()
+                    || flow.label.to_lowercase().contains(&needle)
+                    || flow.data.to_string().to_lowercase().contains(&needle)
+            })
+            .map(|flow| FlowItem {
+                id: flow.id.clone().into(),
+                kind_label: status(language, &flow.kind).into(),
+                label: flow.label.clone().into(),
+                time: format_relative(flow.timestamp, now).into(),
+                detail: format!(
+                    "id: {}\ntimestamp: {}\n{}",
+                    flow.id,
+                    flow.timestamp,
+                    pretty(&flow.data)
+                )
+                .into(),
+                expanded: self.expanded.contains(&flow.id),
+                tone: flow_tone(&flow.kind),
+            })
+            .collect();
+        data.set_flows(vec_model(flows));
+
+        if let Some(summary) = self.usage.clone() {
+            data.set_metrics(vec_model(usage_metrics(&summary, language)));
+            let (bars, start, end) = usage_bars(&summary);
+            data.set_bars(vec_model(bars));
+            data.set_chart_start(start.into());
+            data.set_chart_end(end.into());
+            data.set_heat(vec_model(usage_heat(&summary, language)));
+            data.set_composition(vec_model(usage_composition(&summary, language)));
+            data.set_cost_rows(vec_model(usage_cost_rows(&summary, language)));
+            data.set_model_rows(vec_model(usage_model_rows(&summary)));
+            data.set_role_rows(vec_model(usage_role_rows(&summary, language)));
+            data.set_error_rows(vec_model(usage_error_rows(&summary, language)));
+            data.set_session_rows(vec_model(usage_session_rows(
+                &summary,
+                language,
+                &self.session_filter,
+                now,
+            )));
+        } else {
+            data.set_metrics(vec_model(Vec::new()));
+            data.set_bars(vec_model(Vec::new()));
+            data.set_chart_start(SharedString::default());
+            data.set_chart_end(SharedString::default());
+            data.set_heat(vec_model(Vec::new()));
+            data.set_composition(vec_model(Vec::new()));
+            data.set_cost_rows(vec_model(Vec::new()));
+            data.set_model_rows(vec_model(Vec::new()));
+            data.set_role_rows(vec_model(Vec::new()));
+            data.set_error_rows(vec_model(Vec::new()));
+            data.set_session_rows(vec_model(Vec::new()));
+        }
+        data.set_tool_rows(vec_model(
+            self.usage_tools
+                .iter()
+                .map(|tool| ToolRow {
+                    tool: tool.tool.clone().into(),
+                    calls: tool.calls.to_string().into(),
+                    failures: tool.failures.to_string().into(),
+                    avg: format!("{}ms", tool.avg_duration_ms).into(),
+                })
+                .collect(),
+        ));
+
+        data.set_providers(vec_model(
+            self.snapshot
+                .providers
+                .iter()
+                .map(|provider| ProviderItem {
+                    id: provider.id.clone().into(),
+                    kind: provider.kind.clone().into(),
+                    base_url: provider.base_url.clone().into(),
+                    model_count: format!("{} models", provider.models.len()).into(),
+                    models: provider.models.join(", ").into(),
+                })
+                .collect(),
+        ));
+
+        data.set_tasks(vec_model(
+            self.snapshot
+                .tasks
+                .iter()
+                .map(|task| TaskItem {
+                    id: task.id.clone().into(),
+                    short_id: short_id(&task.id, 16).into(),
+                    title: task.title.clone().into(),
+                    status: status(language, &task.status).into(),
+                    result: task
+                        .result
+                        .as_ref()
+                        .map(|value| pretty(value))
+                        .unwrap_or_default()
+                        .into(),
+                    cancelable: task.status == "running" || task.status == "assigned",
+                    worker: task
+                        .assigned_worker
+                        .clone()
+                        .unwrap_or_else(|| task.id.clone())
+                        .into(),
+                })
+                .collect(),
+        ));
+
+        data.set_alerts(vec_model(
+            self.snapshot
+                .watchdog
+                .alerts
+                .iter()
+                .map(|alert| SharedString::from(alert.as_str()))
+                .collect(),
+        ));
+
+        data.set_catalog(vec_model(
+            self.catalog_hits
+                .iter()
+                .map(|hit| CatalogItem {
+                    provider: hit.provider.clone().into(),
+                    provider_name: hit.provider_name.clone().into(),
+                    model: hit.model.id.clone().into(),
+                    context: hit
+                        .model
+                        .context
+                        .map(|context| format!("{} ctx", format_count(context)))
+                        .unwrap_or_default()
+                        .into(),
+                    reasoning: hit.model.reasoning.unwrap_or(false),
+                })
+                .collect(),
+        ));
+
+        data.set_session_detail_text(if self.session_detail.is_null() {
+            SharedString::default()
+        } else {
+            pretty(&self.session_detail).into()
+        });
     }
 }
 
-impl eframe::App for App {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        self.update_ui(ctx);
-    }
+fn vec_model<T: Clone + 'static>(items: Vec<T>) -> ModelRc<T> {
+    ModelRc::new(VecModel::from(items))
+}
 
-    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
-        self.saved.messages = self.messages.clone();
-        save_saved(&self.data_dir, &self.saved);
+fn language_wire(language: Language) -> &'static str {
+    match language {
+        Language::Chinese => "zh",
+        Language::English => "en",
     }
+}
+
+fn flow_tone(kind: &str) -> i32 {
+    match kind {
+        "error" | "watchdog_alert" => 1,
+        "tool_call" => 2,
+        "worker_done" => 3,
+        "router_decision" => 4,
+        "worker_start" => 5,
+        _ => 0,
+    }
+}
+
+fn pretty(value: &Value) -> String {
+    serde_json::to_string_pretty(value).unwrap_or_else(|_| value.to_string())
+}
+
+fn pretty_or_empty(value: &Value) -> String {
+    if value.is_null() {
+        String::new()
+    } else {
+        pretty(value)
+    }
+}
+
+fn compact_or_empty(value: &Value) -> String {
+    if value.is_null() {
+        String::new()
+    } else {
+        serde_json::to_string(value).unwrap_or_else(|_| value.to_string())
+    }
+}
+
+fn snapshot_signature(snapshot: &Snapshot) -> Vec<u8> {
+    serde_json::to_vec(&(
+        snapshot.connected,
+        snapshot.model_configured,
+        &snapshot.flows,
+        &snapshot.workers,
+        &snapshot.tasks,
+        &snapshot.providers,
+        snapshot.watchdog.healthy,
+        &snapshot.watchdog.alerts,
+    ))
+    .unwrap_or_default()
+}
+
+fn usage_metrics(summary: &UsageSummary, language: Language) -> Vec<MetricItem> {
+    let bucket = &summary.totals.bucket;
+    vec![
+        MetricItem {
+            title: tr(language, "Token", "Tokens").into(),
+            value: format_count(bucket.tokens).into(),
+            detail: format!(
+                "{} in · {} out",
+                format_count(bucket.tokens_in),
+                format_count(bucket.tokens_out)
+            )
+            .into(),
+        },
+        MetricItem {
+            title: tr(language, "费用", "Cost").into(),
+            value: format_cost(bucket.actual_cost).into(),
+            detail: if summary.totals.priced {
+                tr(language, "实收估算", "Billed estimate")
+            } else {
+                tr(language, "含未定价模型", "Includes unpriced models")
+            }
+            .into(),
+        },
+        MetricItem {
+            title: tr(language, "调用", "Calls").into(),
+            value: bucket.requests.to_string().into(),
+            detail: tr(language, "模型调用", "Model calls").into(),
+        },
+        MetricItem {
+            title: tr(language, "会话", "Sessions").into(),
+            value: summary.sessions().to_string().into(),
+            detail: tr(language, "有活动", "With activity").into(),
+        },
+        MetricItem {
+            title: tr(language, "缓存命中率", "Cache hit rate").into(),
+            value: format_percent(summary.cache_rate()).into(),
+            detail: format!("{} cached", format_count(summary.composition.cache_read)).into(),
+        },
+        MetricItem {
+            title: tr(language, "成功率", "Success rate").into(),
+            value: format_percent(summary.success_rate()).into(),
+            detail: format!("{} failures", bucket.failures).into(),
+        },
+        MetricItem {
+            title: tr(language, "平均延迟", "Average latency").into(),
+            value: format!("{:.0}ms", summary.average_latency()).into(),
+            detail: tr(language, "按调用加权", "Call weighted").into(),
+        },
+        MetricItem {
+            title: tr(language, "单次 Token", "Tokens per call").into(),
+            value: format!("{:.0}", summary.tokens_per_call()).into(),
+            detail: tr(language, "每次调用", "Per call").into(),
+        },
+    ]
+}
+
+fn usage_bars(summary: &UsageSummary) -> (Vec<BarItem>, String, String) {
+    let peak = summary
+        .by_point
+        .iter()
+        .map(|point| {
+            point.bucket.tokens_in
+                + point.bucket.tokens_out
+                + point.bucket.cache_hits
+                + point.bucket.cache_write_tokens
+        })
+        .max()
+        .unwrap_or(0)
+        .max(1);
+    let bars = summary
+        .by_point
+        .iter()
+        .map(|point| BarItem {
+            label: point.label.clone().into(),
+            input: (point.bucket.tokens_in as f64 / peak as f64) as f32,
+            output: (point.bucket.tokens_out as f64 / peak as f64) as f32,
+            cache: ((point.bucket.cache_hits + point.bucket.cache_write_tokens) as f64
+                / peak as f64) as f32,
+        })
+        .collect();
+    let start = summary
+        .by_point
+        .first()
+        .map(|point| point.label.clone())
+        .unwrap_or_default();
+    let end = summary
+        .by_point
+        .last()
+        .map(|point| point.label.clone())
+        .unwrap_or_default();
+    (bars, start, end)
+}
+
+fn usage_heat(summary: &UsageSummary, _language: Language) -> Vec<HeatItem> {
+    let peak = summary
+        .heatmap
+        .iter()
+        .map(|cell| cell.requests)
+        .max()
+        .unwrap_or(0)
+        .max(1);
+    summary
+        .heatmap
+        .iter()
+        .map(|cell| {
+            let level = if cell.requests == 0 {
+                0
+            } else {
+                1 + ((cell.requests as f64 / peak as f64) * 3.999) as i32
+            };
+            HeatItem {
+                level,
+                tip: format!(
+                    "{} · {} · {}",
+                    cell.date,
+                    format_count(cell.requests),
+                    format_cost(cell.cost)
+                )
+                .into(),
+            }
+        })
+        .collect()
+}
+
+fn usage_composition(summary: &UsageSummary, language: Language) -> Vec<CompositionItem> {
+    let parts = [
+        (tr(language, "输入", "Input"), summary.composition.input, 0),
+        (
+            tr(language, "输出", "Output"),
+            summary.composition.output,
+            1,
+        ),
+        (
+            tr(language, "缓存读", "Cache read"),
+            summary.composition.cache_read,
+            2,
+        ),
+        (
+            tr(language, "缓存写", "Cache write"),
+            summary.composition.cache_write,
+            3,
+        ),
+    ];
+    let total = parts.iter().map(|part| part.1).sum::<u64>().max(1);
+    let mut offset = 0.0f32;
+    parts
+        .iter()
+        .map(|(label, value, tone)| {
+            let share = (*value as f64 / total as f64) as f32;
+            let item = CompositionItem {
+                label: (*label).into(),
+                share,
+                offset,
+                amount: format_count(*value).into(),
+                share_text: format_percent(share as f64).into(),
+                tone: *tone,
+            };
+            offset += share;
+            item
+        })
+        .collect()
+}
+
+fn usage_cost_rows(summary: &UsageSummary, language: Language) -> Vec<KeyValueItem> {
+    let row = |key: &str, value: String| KeyValueItem {
+        key: key.into(),
+        value: value.into(),
+    };
+    vec![
+        row(
+            tr(language, "提示", "Prompt"),
+            format_cost(summary.cost_breakdown.input),
+        ),
+        row(
+            tr(language, "补全", "Completion"),
+            format_cost(summary.cost_breakdown.output),
+        ),
+        row(
+            tr(language, "缓存读", "Cache read"),
+            format_cost(summary.cost_breakdown.cache_read),
+        ),
+        row(
+            tr(language, "缓存写", "Cache write"),
+            format_cost(summary.cost_breakdown.cache_write),
+        ),
+        row(
+            tr(language, "标准价", "Standard"),
+            format_cost(summary.totals.bucket.cost),
+        ),
+        row(
+            tr(language, "实收", "Billed"),
+            format_cost(summary.totals.bucket.actual_cost),
+        ),
+    ]
+}
+
+fn usage_model_rows(summary: &UsageSummary) -> Vec<ModelRow> {
+    let total = summary.totals.bucket.tokens.max(1);
+    summary
+        .by_model
+        .iter()
+        .map(|entry| ModelRow {
+            model: entry.model.clone().into(),
+            provider: entry.provider.clone().into(),
+            calls: entry.bucket.requests.to_string().into(),
+            tokens: format_count(entry.bucket.tokens).into(),
+            share: (entry.bucket.tokens as f64 / total as f64) as f32,
+            cost: format_cost(entry.bucket.actual_cost).into(),
+        })
+        .collect()
+}
+
+fn usage_role_rows(summary: &UsageSummary, language: Language) -> Vec<RoleRow> {
+    let total = summary.totals.bucket.tokens.max(1);
+    summary
+        .by_role
+        .iter()
+        .map(|entry| RoleRow {
+            role: status(language, &entry.label).into(),
+            tokens: format_count(entry.bucket.tokens).into(),
+            share: (entry.bucket.tokens as f64 / total as f64) as f32,
+            cost: format_cost(entry.bucket.actual_cost).into(),
+        })
+        .collect()
+}
+
+fn usage_error_rows(summary: &UsageSummary, language: Language) -> Vec<ErrorRow> {
+    summary
+        .by_error
+        .iter()
+        .map(|entry| ErrorRow {
+            category: error_label(language, &entry.category).into(),
+            requests: entry.requests.to_string().into(),
+        })
+        .collect()
+}
+
+fn usage_session_rows(
+    summary: &UsageSummary,
+    language: Language,
+    filter: &str,
+    now: i64,
+) -> Vec<SessionRow> {
+    let needle = filter.to_lowercase();
+    summary
+        .by_session
+        .iter()
+        .filter(|entry| {
+            needle.is_empty()
+                || entry.session_id.to_lowercase().contains(&needle)
+                || entry.role.to_lowercase().contains(&needle)
+                || entry.models.join(" ").to_lowercase().contains(&needle)
+        })
+        .map(|entry| SessionRow {
+            id: entry.session_id.clone().into(),
+            title: short_id(&entry.session_id, 24).into(),
+            support: format!(
+                "{} · {} calls · {} tokens · {} · {}",
+                status(language, &entry.role),
+                entry.bucket.requests,
+                format_count(entry.bucket.tokens),
+                format_cost(entry.bucket.actual_cost),
+                format_relative(entry.last_activity, now)
+            )
+            .into(),
+        })
+        .collect()
+}
+
+fn labels(language: Language) -> Labels {
+    let text = |chinese: &'static str, english: &'static str| -> SharedString {
+        tr(language, chinese, english).into()
+    };
+    let fixed = |value: &str| -> SharedString { value.into() };
+    Labels {
+        chat: text("对话", "Chat"),
+        flows: text("事件", "Flows"),
+        usage: text("用量", "Usage"),
+        settings: text("设置", "Settings"),
+        title_chat: text("对话", "Conversation"),
+        title_flows: text("事件时间线", "Event timeline"),
+        title_usage: text("用量账本", "Usage ledger"),
+        title_settings: text("工作区设置", "Workspace settings"),
+        refresh: text("刷新", "Refresh"),
+        engine_online: text("引擎在线", "Engine online"),
+        engine_offline: text("引擎离线", "Engine offline"),
+        model_configured: text("模型已配置", "Model configured"),
+        model_missing: text("请先配置模型", "Configure a model first"),
+        workers_unit: text("执行体", "workers"),
+        events_unit: text("事件", "events"),
+        watchdog_alert: text("看门狗告警", "Watchdog alert"),
+        empty_chat_title: text("今天，想完成什么？", "What shall we get done?"),
+        workspace: text("个人工作区", "Personal workspace"),
+        local_agent: text("本地智能体", "Local agent"),
+        local_records: text("记忆与执行记录保存在本机", "Memory and execution history stay on this device"),
+        select_model: text("选择模型", "Select a model"),
+        send_shortcut: text("Ctrl + Enter 发送", "Ctrl + Enter to send"),
+        suggest_1_title: text("熟悉工作区", "Explore the workspace"),
+        suggest_1_detail: text("看看当前文件与项目", "Inspect files and projects"),
+        suggest_2_title: text("回顾执行", "Review recent work"),
+        suggest_2_detail: text("整理任务进度与结果", "Summarize progress and results"),
+        suggest_3_title: text("创建文件", "Create a file"),
+        suggest_3_detail: text("写入内容，再验证结果", "Write something and verify it"),
+        empty_chat_detail: text(
+            "描述你的目标，PotatoKing 会拆解任务、调用工具，并记录每一步。",
+            "Describe your goal. PotatoKing breaks it down, uses tools and keeps track of every step.",
+        ),
+        suggest_1: text("检查当前工作区", "Inspect the current workspace"),
+        suggest_2: text("总结最近的执行状态", "Summarize recent execution state"),
+        suggest_3: text("创建并验证一个文件", "Create and verify a file"),
+        new_task: text("新任务", "New task"),
+        submitting: text("正在提交", "Submitting"),
+        input_hint: text("描述任务，或者从下面的建议开始…", "Describe a task, or start with a suggestion below…"),
+        followup_hint: text("继续描述任务，或补充新的要求…", "Continue the task, or add another instruction…"),
+        characters: text("字符", "characters"),
+        send: text("发送", "Send"),
+        you: text("你", "You"),
+        show_details: text("工具参数与结果", "Arguments and result"),
+        hide_details: text("收起详情", "Hide details"),
+        filter: text("筛选", "Filter"),
+        flow_search_hint: text("搜索事件或参数", "Search events or arguments"),
+        all_types: text("全部类型", "All types"),
+        export_timeline: text("导出时间线", "Export timeline"),
+        arguments_result: text("参数与结果", "Arguments and result"),
+        no_matching_events: text("没有匹配的事件", "No matching events"),
+        no_matching_events_detail: text(
+            "新 Trigger、Router 决策和工具调用会出现在这里。",
+            "New Triggers, Router decisions and tool calls will appear here.",
+        ),
+        range_today: text("今天", "Today"),
+        range_7d: text("7 天", "7 days"),
+        range_30d: text("30 天", "30 days"),
+        range_all: text("全部", "All time"),
+        granularity_hour: text("按小时", "Hourly"),
+        granularity_day: text("按天", "Daily"),
+        granularity_week: text("按周", "Weekly"),
+        usage_loading: text("正在收集用量", "Collecting usage"),
+        usage_loading_detail: text("首次打开会读取本地账本。", "The first view reads the local ledger."),
+        usage_empty_title: text("暂无用量记录", "No usage recorded"),
+        usage_empty_detail: text(
+            "注册模型并提交任务后，这里会显示真实 token 与成本。",
+            "Register a model and submit a task to see real tokens and costs.",
+        ),
+        usage_unavailable: text("用量不可用", "Usage unavailable"),
+        retry: text("重试", "Retry"),
+        trend: text("趋势", "Trend"),
+        trend_sub: text("输入、输出与缓存 Token", "Input, output and cached tokens"),
+        legend_input: text("输入", "Input"),
+        legend_output: text("输出", "Output"),
+        legend_cache: text("缓存", "Cache"),
+        no_chart_data: text("暂无趋势数据", "No trend data"),
+        composition: text("上下文构成", "Context composition"),
+        composition_sub: text("提示、补全、缓存读、缓存写", "Prompt, completion, cache read and write"),
+        cost_breakdown: text("费用明细", "Cost breakdown"),
+        cost_breakdown_sub: text("标准价与实收估算", "Standard and billed estimate"),
+        activity: text("活动", "Activity"),
+        activity_sub: text("每日请求数，最近 12 周", "Requests per day, last 12 weeks"),
+        by_model: text("按模型", "By model"),
+        by_model_sub: text("占已记录 Token 的比例", "Share of recorded tokens"),
+        by_role: text("按角色", "By role"),
+        by_role_sub: text("路由、执行体、看门狗与子代理", "Router, worker, watchdog and subagent"),
+        tool_usage: text("工具用量", "Tool usage"),
+        failures: text("失败分类", "Failures"),
+        table_model: text("模型", "Model"),
+        table_provider: text("服务商", "Provider"),
+        table_calls: text("调用", "Calls"),
+        table_tokens: text("Token", "Tokens"),
+        table_share: text("占比", "Share"),
+        table_cost: text("费用", "Cost"),
+        table_tool: text("工具", "Tool"),
+        table_failed: text("失败", "Failed"),
+        table_avg: text("平均", "Average"),
+        sessions: text("会话", "Sessions"),
+        sessions_sub: text("点击会话查看本地持久化记录", "Select a session to inspect its local record"),
+        session_filter_hint: text("筛选会话、角色或模型", "Filter session, role or model"),
+        local_runtime: text("本地运行时", "Local runtime"),
+        local_runtime_sub: text("状态与计算都保留在这台设备", "State and computation remain on this device"),
+        online: text("在线", "online"),
+        offline: text("离线", "offline"),
+        appearance: text("外观", "Appearance"),
+        appearance_sub: text("Material 3 品牌色与自适应密度", "Material 3 brand color and adaptive density"),
+        language: text("语言", "Language"),
+        theme_system: text("跟随系统", "System"),
+        theme_light: text("浅色", "Light"),
+        theme_dark: text("深色", "Dark"),
+        font_scale_label: text("字体缩放", "Font scale"),
+        auto_refresh: text("自动刷新引擎快照", "Refresh engine snapshots automatically"),
+        surface: text("表面", "Surface"),
+        surface_opaque: text("不透明", "Opaque"),
+        surface_translucent: text("半透明", "Translucent"),
+        blur_note: text(
+            "当前渲染器不提供实时背景模糊；半透明只改变面板透明度，不伪称模糊。",
+            "This renderer has no live backdrop blur. Translucency changes panel opacity only and is not presented as blur.",
+        ),
+        models: text("模型", "Models"),
+        models_sub: text("服务商与密钥仅保存在本机", "Providers and keys are stored only on this device"),
+        provider_id: text("服务商 ID", "Provider id"),
+        protocol: text("协议", "Protocol"),
+        models_comma: text("模型，逗号分隔", "Models, comma separated"),
+        custom_headers_body: text("自定义请求头与请求体", "Custom headers and request body"),
+        headers_json: fixed("Headers JSON"),
+        body_json: fixed("Body JSON"),
+        register: text("注册", "Register"),
+        probe: text("探测", "Probe"),
+        catalog: text("模型目录", "Model catalog"),
+        catalog_sub: text("models.dev 能力与本机价目", "models.dev capabilities and local pricing"),
+        catalog_search_hint: text("搜索模型或服务商", "Search models or providers"),
+        reasoning_only: text("仅推理模型", "Reasoning only"),
+        search: text("搜索", "Search"),
+        context_suffix: text("上下文", "ctx"),
+        reasoning_label: text("推理", "reasoning"),
+        watchdog: text("看门狗", "Watchdog"),
+        watchdog_sub: text("独立控制循环", "Independent control loop"),
+        watchdog_quiet: text("循环平稳", "Loop is quiet"),
+        watchdog_alerts: text("存在告警", "Alerts active"),
+        watchdog_ask_hint: text("为什么上一个执行体停止了？", "Why did the last worker stop?"),
+        ask: text("提问", "Ask"),
+        workers_tasks: text("执行体与任务", "Workers and tasks"),
+        workers_tasks_sub: text("取消会停止执行体并记录事件", "Cancelling stops the worker and records an event"),
+        no_tasks: text("尚未分派任务", "No tasks dispatched"),
+        cancel: text("取消", "Cancel"),
+        data_diag: text("数据与诊断", "Data and diagnostics"),
+        data_diag_sub: text("会话、记忆与账本维护", "Sessions, memory and ledger maintenance"),
+        days_to_keep: text("保留天数", "Days to keep"),
+        clean_usage: text("清理旧用量", "Clean old usage"),
+        refresh_catalog: text("刷新目录状态", "Refresh catalog status"),
+        memory_label: text("读取 Worker Markdown 记忆", "Read Worker Markdown memory"),
+        memory_path_hint: fixed("/absolute/path/memory.md"),
+        read: text("读取", "Read"),
+        interface_label: text("界面", "Interface"),
+        engine_label: text("引擎", "Engine"),
+        data_label: text("数据", "Data"),
+        license: text("AGPL-3.0 · Slint GPL-3.0 · Material 组件 MIT", "AGPL-3.0 · Slint GPL-3.0 · Material components MIT"),
+    }
+}
+
+fn with(
+    weak: &Weak<MainWindow>,
+    app: &Rc<RefCell<App>>,
+    action: impl FnOnce(&mut App, &MainWindow),
+) {
+    let Some(ui) = weak.upgrade() else { return };
+    let mut state = app.borrow_mut();
+    action(&mut state, &ui);
+}
+
+pub fn bind(ui: &MainWindow, app: &Rc<RefCell<App>>) {
+    let weak = ui.as_weak();
+    let logic = ui.global::<Logic>();
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_tick(move || with(&link, &handle, |app, ui| app.sync(ui)));
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_select_tab(move |index| {
+        with(&link, &handle, |app, ui| {
+            app.set_tab(Tab::from_index(index.max(0) as usize));
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_refresh(move || {
+        with(&link, &handle, |app, ui| {
+            app.refresh();
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_send_task(move |text| {
+        with(&link, &handle, |app, ui| {
+            if app.send(text.to_string()) {
+                ui.global::<AppData>()
+                    .set_input_text(SharedString::default());
+            }
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_toggle_message(move |id| {
+        with(&link, &handle, |app, ui| {
+            let id = id.to_string();
+            if !app.expanded.remove(&id) {
+                app.expanded.insert(id);
+            }
+            app.ui_dirty = true;
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_toggle_flow(move |id| {
+        with(&link, &handle, |app, ui| {
+            let id = id.to_string();
+            if !app.expanded.remove(&id) {
+                app.expanded.insert(id);
+            }
+            app.ui_dirty = true;
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_set_flow_filter(move |text| {
+        with(&link, &handle, |app, ui| {
+            app.flow_filter = text.to_string();
+            app.ui_dirty = true;
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_set_flow_kind(move |kind| {
+        with(&link, &handle, |app, ui| {
+            app.flow_kind = kind.to_string();
+            ui.global::<AppData>().set_flow_kind(kind);
+            app.ui_dirty = true;
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_export_flows(move || {
+        with(&link, &handle, |app, ui| {
+            let path = app
+                .data_dir
+                .join("exports")
+                .join(format!("flows-{}.json", now_ms()));
+            let result = path
+                .parent()
+                .ok_or_else(|| "missing export directory".to_string())
+                .and_then(|dir| std::fs::create_dir_all(dir).map_err(|error| error.to_string()))
+                .and_then(|_| {
+                    serde_json::to_string_pretty(&app.snapshot.flows)
+                        .map_err(|error| error.to_string())
+                })
+                .and_then(|text| std::fs::write(&path, text).map_err(|error| error.to_string()));
+            app.export_notice = match result {
+                Ok(_) => format!(
+                    "{} {}",
+                    tr(app.saved.language, "已导出", "Exported"),
+                    path.display()
+                ),
+                Err(error) => error,
+            };
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_set_usage_range(move |range| {
+        with(&link, &handle, |app, ui| {
+            app.saved.usage_range = range.to_string();
+            app.mark_dirty();
+            app.load_usage();
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_set_granularity(move |granularity| {
+        with(&link, &handle, |app, ui| {
+            app.saved.granularity = granularity.to_string();
+            app.mark_dirty();
+            app.load_usage();
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_refresh_usage(move || {
+        with(&link, &handle, |app, ui| {
+            app.load_usage();
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_export_usage(move |format| {
+        with(&link, &handle, |app, _ui| {
+            app.export_usage(format.to_string());
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_set_session_filter(move |text| {
+        with(&link, &handle, |app, ui| {
+            app.session_filter = text.to_string();
+            app.ui_dirty = true;
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_inspect_session(move |id| {
+        with(&link, &handle, |app, _ui| {
+            app.inspect_session(id.to_string());
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_set_language(move |value| {
+        with(&link, &handle, |app, ui| {
+            app.saved.language = if value.as_str() == "en" {
+                Language::English
+            } else {
+                Language::Chinese
+            };
+            app.labels_language = None;
+            app.ui_dirty = true;
+            app.mark_dirty();
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_set_theme(move |value| {
+        with(&link, &handle, |app, ui| {
+            if let Some(mode) = ThemeMode::parse(value.as_str()) {
+                app.saved.theme = mode;
+                app.mark_dirty();
+                app.sync(ui);
+            }
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_set_font_scale(move |value| {
+        with(&link, &handle, |app, ui| {
+            app.saved.font_scale = value.clamp(0.8, 1.5);
+            app.mark_dirty();
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_set_auto_refresh(move |value| {
+        with(&link, &handle, |app, ui| {
+            app.saved.auto_refresh = value;
+            app.mark_dirty();
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_set_effect(move |value| {
+        with(&link, &handle, |app, ui| {
+            if let Some(effect) = SurfaceEffect::parse(value.as_str()) {
+                app.saved.effect = effect;
+                app.mark_dirty();
+                app.sync(ui);
+            }
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_set_provider_kind(move |kind| {
+        with(&link, &handle, |_app, ui| {
+            ui.global::<AppData>().set_provider_kind(kind);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_register_provider(move || {
+        with(&link, &handle, |app, ui| {
+            let data = ui.global::<AppData>();
+            app.provider = ProviderDraft {
+                id: data.get_provider_id().to_string(),
+                kind: data.get_provider_kind().to_string(),
+                base_url: data.get_provider_base_url().to_string(),
+                api_key: data.get_provider_api_key().to_string(),
+                models: data.get_provider_models().to_string(),
+                headers: data.get_provider_headers().to_string(),
+                body: data.get_provider_body().to_string(),
+            };
+            app.register();
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_probe_provider(move || {
+        with(&link, &handle, |app, ui| {
+            app.probe();
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_search_catalog(move |query, reasoning| {
+        with(&link, &handle, |app, ui| {
+            app.catalog_query = query.to_string();
+            app.catalog_reasoning = reasoning;
+            app.search_catalog();
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_inspect_model(move |provider, model| {
+        with(&link, &handle, |app, _ui| {
+            app.inspect_model(provider.to_string(), model.to_string());
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_ask_watchdog(move |question| {
+        with(&link, &handle, |app, ui| {
+            app.watchdog_question = question.to_string();
+            app.ask_watchdog();
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_cancel_worker(move |worker| {
+        with(&link, &handle, |app, _ui| {
+            app.cancel(worker.to_string());
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_cleanup_usage(move |days| {
+        with(&link, &handle, |app, ui| {
+            let days = days.trim().parse::<i64>().unwrap_or(90).clamp(1, 3650);
+            app.cleanup(days);
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_read_memory(move |path| {
+        with(&link, &handle, |app, ui| {
+            app.memory_path = path.to_string();
+            app.read_memory();
+            app.sync(ui);
+        })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_refresh_metadata(move || {
+        with(&link, &handle, |app, _ui| {
+            app.load_metadata();
+        })
+    });
 }
 
 fn load_saved(data_dir: &Path) -> SavedState {
@@ -823,7 +1876,9 @@ fn load_saved(data_dir: &Path) -> SavedState {
 
 fn save_saved(data_dir: &Path, saved: &SavedState) {
     let _ = std::fs::create_dir_all(data_dir);
-    let Ok(text) = serde_json::to_string_pretty(saved) else { return };
+    let Ok(text) = serde_json::to_string_pretty(saved) else {
+        return;
+    };
     let path = data_dir.join("ui-state.json");
     let temp = data_dir.join("ui-state.tmp");
     if std::fs::write(&temp, text).is_ok() {
@@ -836,43 +1891,23 @@ fn save_saved(data_dir: &Path, saved: &SavedState) {
     }
 }
 
-fn load_logo(ctx: &egui::Context) -> Option<TextureHandle> {
-    let bytes = include_bytes!("../assets/logo.png");
-    let image = image::load_from_memory(bytes).ok()?.to_rgba8();
-    let size = [image.width() as usize, image.height() as usize];
-    let pixels = image.into_raw();
-    let color = ColorImage::from_rgba_unmultiplied(size, &pixels);
-    Some(ctx.load_texture("potatoking-logo", color, TextureOptions::LINEAR))
-}
-
-pub fn install_fonts(ctx: &egui::Context) {
-    let mut fonts = FontDefinitions::default();
-    fonts.font_data.insert(
-        "potatoking-cjk".to_string(),
-        FontData::from_static(include_bytes!("../assets/ui-cjk.otf")),
-    );
-    fonts
-        .families
-        .entry(FontFamily::Proportional)
-        .or_default()
-        .push("potatoking-cjk".to_string());
-    fonts
-        .families
-        .entry(FontFamily::Monospace)
-        .or_default()
-        .push("potatoking-cjk".to_string());
-    ctx.set_fonts(fonts);
-}
-
-pub fn run(options: eframe::NativeOptions, data_dir: PathBuf) -> eframe::Result<()> {
-    eframe::run_native(
-        "PotatoKing",
-        options,
-        Box::new(move |context| {
-            install_fonts(&context.egui_ctx);
-            Ok(Box::new(App::new(&context.egui_ctx, data_dir)))
-        }),
-    )
+pub fn run(data_dir: PathBuf) -> Result<(), slint::PlatformError> {
+    let ui = MainWindow::new()?;
+    #[cfg(not(target_os = "android"))]
+    ui.window().set_size(slint::LogicalSize::new(1280.0, 840.0));
+    let app = Rc::new(RefCell::new(App::new(data_dir)));
+    bind(&ui, &app);
+    {
+        let mut state = app.borrow_mut();
+        state.apply_initial(&ui);
+        state.sync(&ui);
+    }
+    let result = ui.run();
+    let mut state = app.borrow_mut();
+    let messages = state.messages.clone();
+    state.saved.messages = messages;
+    save_saved(&state.data_dir, &state.saved);
+    result
 }
 
 pub fn selftest(data_dir: &Path) -> i32 {
@@ -896,5 +1931,118 @@ pub fn selftest(data_dir: &Path) -> i32 {
             eprintln!("{error}");
             1
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn state() -> App {
+        App::offline(std::env::temp_dir().join(format!("potatoking-ui-unit-{}", now_ms())))
+    }
+
+    #[test]
+    fn offline_actions_do_not_latch_busy_flags() {
+        let mut app = state();
+        assert!(!app.send("inspect the workspace".into()));
+        app.watchdog_question = "what happened?".into();
+        app.ask_watchdog();
+        app.register();
+        app.probe();
+        app.search_catalog();
+        assert!(!app.busy);
+        assert!(!app.watchdog_busy);
+        assert!(!app.provider_busy);
+        assert!(!app.catalog_busy);
+        assert!(app.messages.is_empty());
+    }
+
+    #[test]
+    fn snapshot_changes_include_existing_event_payloads_and_task_results() {
+        let mut snapshot = Snapshot::default();
+        snapshot.flows.push(crate::model::FlowEntry {
+            id: "f1".into(),
+            data: json!({"result": "before"}),
+            ..Default::default()
+        });
+        snapshot.tasks.push(crate::model::TaskEntry {
+            id: "t1".into(),
+            result: Some(json!("before")),
+            ..Default::default()
+        });
+        let first = snapshot_signature(&snapshot);
+        snapshot.uptime_ms = 120_000;
+        snapshot.watchdog.last_heartbeat = now_ms();
+        assert_eq!(first, snapshot_signature(&snapshot));
+        snapshot.flows[0].data = json!({"result": "after"});
+        let second = snapshot_signature(&snapshot);
+        assert_ne!(first, second);
+        snapshot.tasks[0].result = Some(json!("after"));
+        assert_ne!(second, snapshot_signature(&snapshot));
+    }
+
+    #[test]
+    fn stale_usage_replies_do_not_replace_the_selected_range() {
+        let mut app = state();
+        app.saved.usage_range = "30d".into();
+        app.usage_loading = true;
+        app.sender
+            .send(Reply::Usage(
+                "7d".into(),
+                "day".into(),
+                Ok((UsageSummary::default(), Vec::new())),
+            ))
+            .unwrap();
+        app.drain();
+        assert!(app.usage.is_none());
+        assert!(!app.usage_loading);
+        app.sender
+            .send(Reply::Usage(
+                "30d".into(),
+                "day".into(),
+                Ok((UsageSummary::default(), Vec::new())),
+            ))
+            .unwrap();
+        app.drain();
+        assert!(app.usage.is_some());
+    }
+
+    #[test]
+    fn saved_messages_prevent_duplicate_completion_announcements() {
+        let mut app = state();
+        app.snapshot.tasks.push(crate::model::TaskEntry {
+            id: "completed".into(),
+            title: "done".into(),
+            status: "done".into(),
+            ..Default::default()
+        });
+        app.announce_finished_tasks();
+        app.announce_finished_tasks();
+        assert_eq!(app.messages.len(), 1);
+        assert_eq!(app.messages[0].id, "task-completed");
+    }
+
+    #[test]
+    fn malformed_provider_json_is_reported_without_registration() {
+        let mut app = state();
+        app.connection = Some(Connection {
+            port: 1,
+            token: "unused".into(),
+        });
+        app.provider.models = "model".into();
+        app.provider.headers = "[]".into();
+        app.register();
+        assert!(!app.provider_busy);
+        assert!(!app.provider_notice.is_empty());
+    }
+
+    #[test]
+    fn marking_state_dirty_also_invalidates_view_models() {
+        let mut app = state();
+        app.ui_dirty = false;
+        app.mark_dirty();
+        assert!(app.dirty);
+        assert!(app.ui_dirty);
     }
 }

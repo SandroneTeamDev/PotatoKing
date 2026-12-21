@@ -76,7 +76,11 @@ pub struct WatchdogInfo {
 
 impl Default for WatchdogInfo {
     fn default() -> Self {
-        Self { healthy: true, alerts: Vec::new(), last_heartbeat: 0 }
+        Self {
+            healthy: true,
+            alerts: Vec::new(),
+            last_heartbeat: 0,
+        }
     }
 }
 
@@ -234,7 +238,11 @@ impl UsageSummary {
         if self.by_session.is_empty() {
             return 0.0;
         }
-        let calls: u64 = self.by_session.iter().map(|entry| entry.bucket.requests).sum();
+        let calls: u64 = self
+            .by_session
+            .iter()
+            .map(|entry| entry.bucket.requests)
+            .sum();
         if calls == 0 {
             return 0.0;
         }
@@ -326,6 +334,15 @@ impl Tab {
             Tab::Flows => 1,
             Tab::Usage => 2,
             Tab::Settings => 3,
+        }
+    }
+
+    pub fn from_index(value: usize) -> Self {
+        match value {
+            1 => Tab::Flows,
+            2 => Tab::Usage,
+            3 => Tab::Settings,
+            _ => Tab::Chat,
         }
     }
 }

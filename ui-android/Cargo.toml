@@ -12,8 +12,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 potatoking-ui = { path = "../ui-rust" }
-eframe = { version = "0.29", default-features = false, features = ["glow", "default_fonts", "android-native-activity"] }
-winit = { version = "0.30.13", default-features = false, features = ["android-native-activity"] }
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-18", "renderer-software", "renderer-femtovg", "backend-default", "accessibility", "backend-android-activity-06"] }
 
 [profile.release]
 lto = true

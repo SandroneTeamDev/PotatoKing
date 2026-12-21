@@ -15,17 +15,35 @@ name = "potatoking"
 path = "src/main.rs"
 
 [dependencies]
-eframe = { version = "0.29", default-features = false, features = ["glow", "default_fonts"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-image = { version = "0.25", default-features = false, features = ["png"] }
+slint = { version = "1.19", default-features = false, features = [
+    "std",
+    "compat-1-18",
+    "renderer-software",
+    "renderer-femtovg",
+    "backend-default",
+    "accessibility",
+] }
 tokio = { version = "1", features = ["full"] }
 potatoking-engine = { path = "../engine-rust" }
 
-[target.'cfg(not(target_os = "android"))'.dependencies.eframe]
-version = "0.29"
-default-features = false
-features = ["glow", "default_fonts", "wayland", "x11"]
+[target.'cfg(target_os = "android")'.dependencies]
+slint = { version = "1.19", default-features = false, features = [
+    "std",
+    "compat-1-18",
+    "renderer-software",
+    "renderer-femtovg",
+    "backend-default",
+    "accessibility",
+    "backend-android-activity-06",
+] }
+
+[build-dependencies]
+slint-build = "1.19"
+
+[dev-dependencies]
+i-slint-backend-testing = { version = "1.19", features = ["renderer-software"] }
 
 [profile.release]
 lto = true
@@ -33,3 +51,37 @@ codegen-units = 1
 opt-level = 3
 panic = "abort"
 strip = "symbols"
+
+[package.metadata.deb]
+maintainer = "SandroneTeamDev"
+copyright = "2026, SandroneTeamDev"
+license-file = ["../LICENSE", "0"]
+extended-description = "A local-first personal Super-agent workspace."
+section = "utils"
+priority = "optional"
+depends = "$auto"
+assets = [
+    ["target/release/potatoking", "usr/bin/", "755"],
+    ["../docs/logo.png", "usr/share/pixmaps/potatoking.png", "644"],
+    ["packaging/potatoking.desktop", "usr/share/applications/", "644"],
+]
+
+[package.metadata.generate-rpm]
+license = "AGPL-3.0"
+summary = "A local-first personal Super-agent workspace"
+assets = [
+    { source = "target/release/potatoking", dest = "/usr/bin/potatoking", mode = "755" },
+    { source = "../docs/logo.png", dest = "/usr/share/pixmaps/potatoking.png", mode = "644" },
+    { source = "packaging/potatoking.desktop", dest = "/usr/share/applications/potatoking.desktop", mode = "644" },
+    { source = "../LICENSE", dest = "/usr/share/licenses/potatoking/LICENSE", mode = "644" },
+]
+[package.metadata.generate-rpm.requires]
+glibc = "*"
+libX11 = "*"
+libxcb = "*"
+libxkbcommon = "*"
+"libwayland-client.so.0()(64bit)" = "*"
+"libEGL.so.1()(64bit)" = "*"
+"libGL.so.1()(64bit)" = "*"
+fontconfig = "*"
+freetype = "*"

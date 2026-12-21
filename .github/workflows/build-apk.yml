@@ -79,6 +79,11 @@ jobs:
             ui-rust -> target
             ui-android -> target
 
+      - if: ${{ env.BUILD == 'true' && runner.os == 'Linux' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libgl1-mesa-dev libegl1-mesa-dev libfontconfig1-dev pkg-config zstd
+
       - if: ${{ env.BUILD == 'true' && matrix.format == 'apk' }}
         uses: actions/setup-java@v4
         with:
@@ -94,26 +99,22 @@ jobs:
         run: |
           sdkmanager 'ndk;29.0.14206865'
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/29.0.14206865" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/29.0.14206865" >> "$GITHUB_ENV"
           cargo install cargo-apk --locked
 
       - if: ${{ env.BUILD == 'true' && matrix.format == 'apk' }}
         working-directory: ui-android
         run: |
           set -o pipefail
-          cargo apk build --target aarch64-linux-android 2>&1 | tee apk-build.log
+          cargo apk build --lib --target aarch64-linux-android 2>&1 | tee apk-build.log
           ls -l target/debug/apk
-
-      - if: ${{ env.BUILD == 'true' && matrix.format != 'apk' && runner.os == 'Linux' }}
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-xcb-dev libgl1-mesa-dev libegl1-mesa-dev libfontconfig1-dev pkg-config zstd
 
       - if: ${{ env.BUILD == 'true' && matrix.format != 'apk' }}
         working-directory: ui-rust
         run: |
           set -o pipefail
-          cargo build --release 2>&1 | tee build.log
-          cargo test --release 2>&1 | tee test.log
+          cargo build --locked --release 2>&1 | tee build.log
+          cargo test --locked --release 2>&1 | tee test.log
 
       - if: ${{ env.BUILD == 'true' && matrix.format == 'deb' }}
         working-directory: ui-rust

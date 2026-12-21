@@ -1,0 +1,2262 @@
+import "../assets/ui-cjk.otf";
+import {
+    MaterialPalette,
+    MaterialTypography,
+    MaterialText,
+    TextField,
+    FilledButton,
+    TonalButton,
+    TextButton,
+    IconButton,
+    Icon,
+    Switch,
+    Slider,
+    ScrollView,
+    ListTile,
+    NavigationBar,
+    NavigationItem,
+    MaterialConfig,
+} from "@material";
+import { Palette } from "std-widgets.slint";
+import { AppIcons } from "icons.slint";
+
+export { MaterialConfig } from "@material";
+
+export struct Labels {
+    chat: string,
+    flows: string,
+    usage: string,
+    settings: string,
+    title_chat: string,
+    title_flows: string,
+    title_usage: string,
+    title_settings: string,
+    refresh: string,
+    engine_online: string,
+    engine_offline: string,
+    model_configured: string,
+    model_missing: string,
+    workers_unit: string,
+    events_unit: string,
+    watchdog_alert: string,
+    empty_chat_title: string,
+    empty_chat_detail: string,
+    workspace: string,
+    local_agent: string,
+    local_records: string,
+    select_model: string,
+    send_shortcut: string,
+    suggest_1_title: string,
+    suggest_1_detail: string,
+    suggest_2_title: string,
+    suggest_2_detail: string,
+    suggest_3_title: string,
+    suggest_3_detail: string,
+    suggest_1: string,
+    suggest_2: string,
+    suggest_3: string,
+    new_task: string,
+    submitting: string,
+    input_hint: string,
+    followup_hint: string,
+    characters: string,
+    send: string,
+    you: string,
+    show_details: string,
+    hide_details: string,
+    filter: string,
+    flow_search_hint: string,
+    all_types: string,
+    export_timeline: string,
+    arguments_result: string,
+    no_matching_events: string,
+    no_matching_events_detail: string,
+    range_today: string,
+    range_7d: string,
+    range_30d: string,
+    range_all: string,
+    granularity_hour: string,
+    granularity_day: string,
+    granularity_week: string,
+    usage_loading: string,
+    usage_loading_detail: string,
+    usage_empty_title: string,
+    usage_empty_detail: string,
+    usage_unavailable: string,
+    retry: string,
+    trend: string,
+    trend_sub: string,
+    legend_input: string,
+    legend_output: string,
+    legend_cache: string,
+    no_chart_data: string,
+    composition: string,
+    composition_sub: string,
+    cost_breakdown: string,
+    cost_breakdown_sub: string,
+    activity: string,
+    activity_sub: string,
+    by_model: string,
+    by_model_sub: string,
+    by_role: string,
+    by_role_sub: string,
+    tool_usage: string,
+    failures: string,
+    table_model: string,
+    table_provider: string,
+    table_calls: string,
+    table_tokens: string,
+    table_share: string,
+    table_cost: string,
+    table_tool: string,
+    table_failed: string,
+    table_avg: string,
+    sessions: string,
+    sessions_sub: string,
+    session_filter_hint: string,
+    local_runtime: string,
+    local_runtime_sub: string,
+    online: string,
+    offline: string,
+    appearance: string,
+    appearance_sub: string,
+    language: string,
+    theme_system: string,
+    theme_light: string,
+    theme_dark: string,
+    font_scale_label: string,
+    auto_refresh: string,
+    surface: string,
+    surface_opaque: string,
+    surface_translucent: string,
+    blur_note: string,
+    models: string,
+    models_sub: string,
+    provider_id: string,
+    protocol: string,
+    models_comma: string,
+    custom_headers_body: string,
+    headers_json: string,
+    body_json: string,
+    register: string,
+    probe: string,
+    catalog: string,
+    catalog_sub: string,
+    catalog_search_hint: string,
+    reasoning_only: string,
+    search: string,
+    context_suffix: string,
+    reasoning_label: string,
+    watchdog: string,
+    watchdog_sub: string,
+    watchdog_quiet: string,
+    watchdog_alerts: string,
+    watchdog_ask_hint: string,
+    ask: string,
+    workers_tasks: string,
+    workers_tasks_sub: string,
+    no_tasks: string,
+    cancel: string,
+    data_diag: string,
+    data_diag_sub: string,
+    days_to_keep: string,
+    clean_usage: string,
+    refresh_catalog: string,
+    memory_label: string,
+    memory_path_hint: string,
+    read: string,
+    interface_label: string,
+    engine_label: string,
+    data_label: string,
+    license: string,
+}
+
+export struct ChoiceItem {
+    value: string,
+    label: string,
+}
+
+export struct ChatItem {
+    id: string,
+    author: string,
+    body: string,
+    status: string,
+    detail: string,
+    time: string,
+    expanded: bool,
+    is_user: bool,
+}
+
+export struct FlowItem {
+    id: string,
+    kind_label: string,
+    label: string,
+    time: string,
+    detail: string,
+    expanded: bool,
+    tone: int,
+}
+
+export struct MetricItem {
+    title: string,
+    value: string,
+    detail: string,
+}
+
+export struct BarItem {
+    label: string,
+    input: float,
+    output: float,
+    cache: float,
+}
+
+export struct HeatItem {
+    level: int,
+    tip: string,
+}
+
+export struct CompositionItem {
+    label: string,
+    share: float,
+    offset: float,
+    amount: string,
+    share_text: string,
+    tone: int,
+}
+
+export struct KeyValueItem {
+    key: string,
+    value: string,
+}
+
+export struct ModelRow {
+    model: string,
+    provider: string,
+    calls: string,
+    tokens: string,
+    share: float,
+    cost: string,
+}
+
+export struct RoleRow {
+    role: string,
+    tokens: string,
+    share: float,
+    cost: string,
+}
+
+export struct ToolRow {
+    tool: string,
+    calls: string,
+    failures: string,
+    avg: string,
+}
+
+export struct ErrorRow {
+    category: string,
+    requests: string,
+}
+
+export struct SessionRow {
+    id: string,
+    title: string,
+    support: string,
+}
+
+export struct ProviderItem {
+    id: string,
+    kind: string,
+    base_url: string,
+    model_count: string,
+    models: string,
+}
+
+export struct TaskItem {
+    id: string,
+    short_id: string,
+    title: string,
+    status: string,
+    result: string,
+    cancelable: bool,
+    worker: string,
+}
+
+export struct CatalogItem {
+    provider: string,
+    provider_name: string,
+    model: string,
+    context: string,
+    reasoning: bool,
+}
+
+export global AppData {
+    in-out property <Labels> labels;
+    in-out property <int> current_tab: 0;
+
+    in-out property <[ChatItem]> messages;
+    in-out property <[FlowItem]> flows;
+    in-out property <[ChoiceItem]> flow_kinds;
+    in-out property <string> flow_filter_text;
+    in-out property <string> flow_kind;
+
+    in-out property <[MetricItem]> metrics;
+    in-out property <[BarItem]> bars;
+    in-out property <[HeatItem]> heat;
+    in-out property <[CompositionItem]> composition;
+    in-out property <[KeyValueItem]> cost_rows;
+    in-out property <[ModelRow]> model_rows;
+    in-out property <[RoleRow]> role_rows;
+    in-out property <[ToolRow]> tool_rows;
+    in-out property <[ErrorRow]> error_rows;
+    in-out property <[SessionRow]> session_rows;
+    in-out property <string> chart_start;
+    in-out property <string> chart_end;
+    in-out property <string> session_filter_text;
+    in-out property <string> session_detail_text;
+    in-out property <string> usage_range: "7d";
+    in-out property <string> usage_granularity: "day";
+    in-out property <bool> usage_loaded;
+    in-out property <bool> usage_empty: true;
+    in-out property <bool> usage_loading;
+    in-out property <string> usage_error;
+    in-out property <string> export_notice;
+
+    in-out property <string> input_text;
+    in-out property <bool> busy;
+    in-out property <bool> connected;
+    in-out property <bool> model_configured;
+    in-out property <int> worker_count;
+    in-out property <int> event_count;
+    in-out property <bool> watchdog_healthy: true;
+    in-out property <string> status_text;
+    in-out property <string> uptime_text;
+
+    in-out property <[ProviderItem]> providers;
+    in-out property <string> provider_id: "openai";
+    in-out property <string> provider_kind: "openai";
+    in-out property <string> provider_base_url: "http://127.0.0.1:11434/v1";
+    in-out property <string> provider_api_key;
+    in-out property <string> provider_models;
+    in-out property <string> provider_headers: "{}";
+    in-out property <string> provider_body: "{}";
+    in-out property <bool> provider_busy;
+    in-out property <string> provider_notice;
+
+    in-out property <string> catalog_query;
+    in-out property <bool> catalog_reasoning;
+    in-out property <[CatalogItem]> catalog;
+    in-out property <bool> catalog_busy;
+    in-out property <string> capabilities_text;
+    in-out property <string> catalog_status_text;
+
+    in-out property <[string]> alerts;
+    in-out property <bool> watchdog_busy;
+    in-out property <string> watchdog_heartbeat;
+    in-out property <string> watchdog_question;
+    in-out property <string> watchdog_answer;
+
+    in-out property <[TaskItem]> tasks;
+
+    in-out property <string> prices_text;
+    in-out property <string> cleanup_days: "90";
+    in-out property <string> memory_path;
+    in-out property <string> memory_content;
+
+    in-out property <string> language: "zh";
+    in-out property <string> theme: "system";
+    in-out property <string> surface: "opaque";
+    in-out property <bool> auto_refresh: true;
+    in-out property <float> font_scale: 1.0;
+    in-out property <string> data_dir;
+    in-out property <string> version;
+}
+
+export global Logic {
+    callback tick();
+    callback select-tab(int);
+    callback refresh();
+    callback send-task(string);
+    callback toggle-message(string);
+    callback toggle-flow(string);
+    callback set-flow-filter(string);
+    callback set-flow-kind(string);
+    callback export-flows();
+    callback set-usage-range(string);
+    callback set-granularity(string);
+    callback refresh-usage();
+    callback export-usage(string);
+    callback set-session-filter(string);
+    callback inspect-session(string);
+    callback set-language(string);
+    callback set-theme(string);
+    callback set-font-scale(float);
+    callback set-auto-refresh(bool);
+    callback set-effect(string);
+    callback set-provider-kind(string);
+    callback register-provider();
+    callback probe-provider();
+    callback search-catalog(string, bool);
+    callback inspect-model(string, string);
+    callback ask-watchdog(string);
+    callback cancel-worker(string);
+    callback cleanup-usage(string);
+    callback read-memory(string);
+    callback refresh-metadata();
+}
+
+component ActionButton inherits TonalButton {
+    vertical-stretch: 0;
+    height: 40px * MaterialConfig.font_scale;
+}
+
+component PrimaryButton inherits FilledButton {
+    vertical-stretch: 0;
+    height: 40px * MaterialConfig.font_scale;
+}
+
+component LinkButton inherits TextButton {
+    vertical-stretch: 0;
+    height: 40px * MaterialConfig.font_scale;
+}
+
+component Pill inherits Rectangle {
+    in property <string> text;
+    in property <color> tint: MaterialPalette.surface_container_high;
+    in property <color> ink: MaterialPalette.on_surface_variant;
+    height: 28px;
+    vertical-stretch: 0;
+    horizontal-stretch: 0;
+    width: pill-text.preferred-width + 20px;
+    border-radius: 8px;
+    background: root.tint;
+    pill-text := MaterialText {
+        x: 10px;
+        width: parent.width - 20px;
+        height: 100%;
+        text: root.text;
+        color: root.ink;
+        style: MaterialTypography.label_medium;
+        vertical-alignment: center;
+    }
+}
+
+component StatusDot inherits Rectangle {
+    in property <bool> ok;
+    width: 8px;
+    height: 8px;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    border-radius: 4px;
+    background: root.ok ? MaterialPalette.secondary : MaterialPalette.error;
+}
+
+component SectionTitle inherits VerticalLayout {
+    vertical-stretch: 0;
+    alignment: start;
+    in property <string> title;
+    in property <string> subtitle;
+    spacing: 6px;
+    MaterialText {
+        text: root.title;
+        font-size: 18px * MaterialConfig.font_scale;
+        font-weight: 600;
+        color: MaterialPalette.on_surface;
+        wrap: word-wrap;
+    }
+    if root.subtitle != "" : MaterialText {
+        text: root.subtitle;
+        style: MaterialTypography.body_small;
+        color: MaterialPalette.on_surface_variant;
+        wrap: word-wrap;
+    }
+}
+
+component Panel inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    background: MaterialPalette.surface;
+    border-width: 1px;
+    border-color: MaterialPalette.outline_variant;
+    border-radius: 18px;
+    VerticalLayout {
+        alignment: start;
+        padding: root.width < 440px ? 18px : 24px;
+        spacing: 16px;
+        if root.title != "" : SectionTitle {
+            title: root.title;
+            subtitle: root.subtitle;
+        }
+        @children
+    }
+}
+
+component CodeBlock inherits Rectangle {
+    in property <string> text;
+    background: MaterialPalette.surface_container_low;
+    border-radius: 10px;
+    min-height: 32px;
+    VerticalLayout {
+        padding: 14px;
+        spacing: 0;
+        MaterialText {
+            text: root.text;
+            style: MaterialTypography.body_small;
+            color: MaterialPalette.on_surface_variant;
+            wrap: char-wrap;
+        }
+    }
+}
+
+component MetricCard inherits Rectangle {
+    in property <string> title;
+    in property <string> value;
+    in property <string> detail;
+    background: MaterialPalette.surface_container_low;
+    border-radius: 16px;
+    min-height: 124px;
+    VerticalLayout {
+        padding: 18px;
+        spacing: 8px;
+        MaterialText {
+            text: root.title;
+            style: MaterialTypography.label_medium;
+            color: MaterialPalette.on_surface_variant;
+        }
+        MaterialText {
+            text: root.value;
+            font-size: 28px * MaterialConfig.font_scale;
+            font-weight: 600;
+            color: MaterialPalette.on_surface;
+        }
+        MaterialText {
+            text: root.detail;
+            style: MaterialTypography.body_small;
+            color: MaterialPalette.on_surface_variant;
+            wrap: word-wrap;
+        }
+    }
+}
+
+component ChoiceChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected;
+    callback clicked();
+    height: 36px * MaterialConfig.font_scale;
+    vertical-stretch: 0;
+    horizontal-stretch: 0;
+    width: chip-label.preferred-width + 28px;
+    border-radius: 10px;
+    border-width: chip-focus.has-focus ? 2px : 1px;
+    border-color: chip-focus.has-focus ? MaterialPalette.secondary : root.selected ? MaterialPalette.primary.with_alpha(45%) : MaterialPalette.outline_variant;
+    background: root.selected ? MaterialPalette.primary_container : chip-touch.has-hover ? MaterialPalette.surface_container : MaterialPalette.surface;
+    chip-label := MaterialText {
+        x: 14px;
+        height: 100%;
+        width: parent.width - 28px;
+        text: root.label;
+        font-size: 13px * MaterialConfig.font_scale;
+        font-weight: root.selected ? 600 : 400;
+        color: root.selected ? MaterialPalette.on_primary_container : MaterialPalette.on_surface_variant;
+        vertical-alignment: center;
+    }
+    chip-focus := FocusScope {
+        accessible-role: button;
+        accessible-label: root.label;
+        accessible-action-default => { root.clicked(); }
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+        chip-touch := TouchArea {
+            clicked => { chip-focus.focus(); root.clicked(); }
+            mouse-cursor: pointer;
+        }
+    }
+}
+
+component NavRow inherits Rectangle {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> selected;
+    in property <string> badge;
+    callback clicked();
+    height: 46px * MaterialConfig.font_scale;
+    vertical-stretch: 0;
+    border-radius: 12px;
+    border-width: nav-focus.has-focus ? 2px : 0px;
+    border-color: MaterialPalette.secondary;
+    background: root.selected ? MaterialPalette.secondary_container : nav-touch.has-hover ? MaterialPalette.surface_container : transparent;
+    Icon {
+        source: root.icon;
+        x: 14px;
+        y: (parent.height - self.height) / 2;
+        width: 20px;
+        height: 20px;
+        colorize: root.selected ? MaterialPalette.on_secondary_container : MaterialPalette.on_surface_variant;
+    }
+    MaterialText {
+        x: 46px;
+        width: parent.width - (root.badge == "" ? 60px : 88px);
+        height: 100%;
+        text: root.label;
+        font-size: 14px * MaterialConfig.font_scale;
+        font-weight: root.selected ? 600 : 400;
+        color: root.selected ? MaterialPalette.on_secondary_container : MaterialPalette.on_surface_variant;
+        vertical-alignment: center;
+    }
+    if root.badge != "" : MaterialText {
+        x: parent.width - 46px;
+        width: 30px;
+        height: 100%;
+        text: root.badge;
+        style: MaterialTypography.label_medium;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+        color: MaterialPalette.on_surface_variant;
+    }
+    nav-focus := FocusScope {
+        accessible-role: tab;
+        accessible-label: root.label;
+        accessible-item-selectable: true;
+        accessible-item-selected: root.selected;
+        accessible-action-default => { root.clicked(); }
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+        nav-touch := TouchArea {
+            clicked => { nav-focus.focus(); root.clicked(); }
+            mouse-cursor: pointer;
+        }
+    }
+}
+
+component EmptyState inherits VerticalLayout {
+    alignment: center;
+    in property <string> title;
+    in property <string> detail;
+    in property <image> icon: AppIcons.activity;
+    padding: 28px;
+    spacing: 12px;
+    HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            width: 56px;
+            height: 56px;
+            border-radius: 18px;
+            background: MaterialPalette.primary_container;
+            Icon {
+                source: root.icon;
+                width: 25px;
+                height: 25px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                colorize: MaterialPalette.secondary;
+            }
+        }
+    }
+    MaterialText {
+        text: root.title;
+        font-size: 21px * MaterialConfig.font_scale;
+        font-weight: 600;
+        color: MaterialPalette.on_surface;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        alignment: center;
+        MaterialText {
+            max-width: 460px;
+            text: root.detail;
+            style: MaterialTypography.body_medium;
+            color: MaterialPalette.on_surface_variant;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+}
+
+component SuggestionCard inherits Rectangle {
+    in property <string> title;
+    in property <string> detail;
+    in property <image> icon;
+    in property <bool> compact;
+    callback clicked();
+    min-height: root.compact ? 64px : 108px;
+    border-radius: 14px;
+    border-width: suggestion-focus.has-focus ? 2px : 1px;
+    border-color: suggestion-focus.has-focus ? MaterialPalette.secondary : suggestion-touch.has-hover ? MaterialPalette.primary : MaterialPalette.outline_variant;
+    background: suggestion-touch.has-hover ? MaterialPalette.primary_container : MaterialPalette.surface;
+    Icon {
+        source: root.icon;
+        x: 16px;
+        y: root.compact ? (parent.height - self.height) / 2 : 16px;
+        width: 20px;
+        height: 20px;
+        colorize: MaterialPalette.secondary;
+    }
+    VerticalLayout {
+        x: root.compact ? 50px : 16px;
+        y: root.compact ? 12px : 48px;
+        width: parent.width - (root.compact ? 66px : 32px);
+        height: parent.height - (root.compact ? 24px : 60px);
+        alignment: center;
+        spacing: 4px;
+        MaterialText {
+            text: root.title;
+            font-size: 13px * MaterialConfig.font_scale;
+            font-weight: 500;
+            color: MaterialPalette.on_surface;
+        }
+        MaterialText {
+            text: root.detail;
+            font-size: 11px * MaterialConfig.font_scale;
+            color: MaterialPalette.on_surface_variant;
+        }
+    }
+    suggestion-focus := FocusScope {
+        accessible-role: button;
+        accessible-label: root.title;
+        accessible-action-default => { root.clicked(); }
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+        suggestion-touch := TouchArea {
+            clicked => { root.clicked(); }
+            mouse-cursor: pointer;
+        }
+    }
+}
+
+component TaskComposer inherits Rectangle {
+    in property <bool> compact;
+    in property <string> landing-placeholder: AppData.labels.input_hint;
+    property <bool> can-send: AppData.connected && AppData.model_configured && !AppData.busy && AppData.input_text != "";
+    public function focus-input() { task-input.focus(); }
+    height: (root.compact ? 156px : 172px) * MaterialConfig.font_scale;
+    vertical-stretch: 0;
+    background: MaterialPalette.surface;
+    border-width: task-input.has-focus ? 2px : 1px;
+    border-color: task-input.has-focus ? MaterialPalette.secondary : MaterialPalette.outline;
+    border-radius: 20px;
+    if AppData.input_text == "" : MaterialText {
+        x: 20px;
+        y: 20px;
+        width: parent.width - 40px;
+        height: parent.height - 82px;
+        text: root.landing-placeholder;
+        font-size: 15px * MaterialConfig.font_scale;
+        color: MaterialPalette.on_surface_variant;
+        wrap: word-wrap;
+    }
+    task-input := TextInput {
+        x: 20px;
+        y: 18px;
+        width: parent.width - 40px;
+        height: parent.height - 80px;
+        text <=> AppData.input_text;
+        single-line: false;
+        wrap: word-wrap;
+        font-size: 15px * MaterialConfig.font_scale;
+        font-weight: 400;
+        color: MaterialPalette.on_surface;
+        selection-background-color: MaterialPalette.primary.with_alpha(45%);
+        selection-foreground-color: MaterialPalette.on_surface;
+        accessible-label: AppData.labels.new_task;
+        key_pressed(event) => {
+            if event.modifiers.control && event.text == "\n" {
+                if root.can-send { Logic.send-task(AppData.input_text); }
+                return accept;
+            }
+            return reject;
+        }
+    }
+    Rectangle {
+        x: 12px;
+        y: parent.height - 54px;
+        width: min(parent.width - 84px, model-button.preferred-width);
+        height: 40px;
+        model-button := LinkButton {
+            width: 100%;
+            height: 100%;
+            icon: AppIcons.model;
+            text: AppData.model_configured ? AppData.labels.model_configured : AppData.labels.select_model;
+            clicked => { Logic.select-tab(3); }
+        }
+    }
+    if !root.compact && AppData.input_text == "" : MaterialText {
+        x: parent.width - self.width - 72px;
+        y: parent.height - 54px;
+        height: 40px;
+        text: AppData.labels.send_shortcut;
+        style: MaterialTypography.body_small;
+        color: MaterialPalette.on_surface_variant;
+        vertical-alignment: center;
+    }
+    if AppData.busy : MaterialText {
+        x: parent.width - self.width - 72px;
+        y: parent.height - 54px;
+        height: 40px;
+        text: AppData.labels.submitting;
+        style: MaterialTypography.body_small;
+        color: MaterialPalette.on_surface_variant;
+        vertical-alignment: center;
+    }
+    Rectangle {
+        x: parent.width - 54px;
+        y: parent.height - 54px;
+        width: 40px;
+        height: 40px;
+        border-radius: 13px;
+        background: root.can-send ? send-touch.has-hover ? MaterialPalette.primary_fixed_dim : MaterialPalette.primary : MaterialPalette.surface_container_high;
+        border-width: send-focus.has-focus ? 2px : 0px;
+        border-color: MaterialPalette.secondary;
+        Icon {
+            source: AppIcons.send;
+            width: 22px;
+            height: 22px;
+            x: 9px;
+            y: 9px;
+            colorize: root.can-send ? MaterialPalette.on_primary : MaterialPalette.on_surface_variant.with_alpha(40%);
+        }
+        send-focus := FocusScope {
+            enabled: root.can-send;
+            accessible-role: button;
+            accessible-label: AppData.labels.send;
+            accessible-enabled: root.can-send;
+            accessible-action-default => { if root.can-send { Logic.send-task(AppData.input_text); } }
+            key-pressed(event) => {
+                if event.text == " " || event.text == "\n" {
+                    if root.can-send { Logic.send-task(AppData.input_text); }
+                    return accept;
+                }
+                return reject;
+            }
+            send-touch := TouchArea {
+                enabled: root.can-send;
+                mouse-cursor: pointer;
+                clicked => { if root.can-send { Logic.send-task(AppData.input_text); } }
+            }
+        }
+    }
+}
+
+component ChatPage inherits Rectangle {
+    property <bool> narrow: root.width < 620px;
+    property <length> column-padding: max(root.narrow ? 18px : 36px, (root.width - 780px) / 2);
+    if AppData.messages.length == 0 : ScrollView {
+        width: 100%;
+        height: 100%;
+        VerticalLayout {
+            width: 100%;
+            alignment: start;
+            padding-left: root.column-padding;
+            padding-right: root.column-padding;
+            padding-top: root.narrow ? 28px : max(48px, (root.height - 540px * MaterialConfig.font_scale) / 2);
+            padding-bottom: 32px;
+            spacing: root.narrow ? 20px : 24px;
+            VerticalLayout {
+                alignment: start;
+                spacing: root.narrow ? 14px : 18px;
+                Rectangle {
+                    width: root.narrow ? 48px : 58px;
+                    height: self.width;
+                    border-radius: root.narrow ? 15px : 18px;
+                    clip: true;
+                    Image { source: @image-url("../assets/logo.png"); width: 100%; height: 100%; image-fit: cover; }
+                }
+                VerticalLayout {
+                    spacing: 10px;
+                    MaterialText {
+                        text: AppData.labels.empty_chat_title;
+                        font-size: (root.narrow ? 26px : 32px) * MaterialConfig.font_scale;
+                        font-weight: 600;
+                        color: MaterialPalette.on_surface;
+                        wrap: word-wrap;
+                    }
+                    MaterialText {
+                        text: AppData.labels.empty_chat_detail;
+                        font-size: 14px * MaterialConfig.font_scale;
+                        color: MaterialPalette.on_surface_variant;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            landing-composer := TaskComposer { compact: root.narrow; }
+            if !root.narrow : HorizontalLayout {
+                spacing: 12px;
+                SuggestionCard {
+                    title: AppData.labels.suggest_1_title;
+                    detail: AppData.labels.suggest_1_detail;
+                    icon: AppIcons.workspace;
+                    clicked => { AppData.input_text = AppData.labels.suggest_1; landing-composer.focus-input(); }
+                }
+                SuggestionCard {
+                    title: AppData.labels.suggest_2_title;
+                    detail: AppData.labels.suggest_2_detail;
+                    icon: AppIcons.activity;
+                    clicked => { AppData.input_text = AppData.labels.suggest_2; landing-composer.focus-input(); }
+                }
+                SuggestionCard {
+                    title: AppData.labels.suggest_3_title;
+                    detail: AppData.labels.suggest_3_detail;
+                    icon: AppIcons.file;
+                    clicked => { AppData.input_text = AppData.labels.suggest_3; landing-composer.focus-input(); }
+                }
+            }
+            if root.narrow : VerticalLayout {
+                spacing: 8px;
+                SuggestionCard {
+                    compact: true;
+                    title: AppData.labels.suggest_1_title;
+                    detail: AppData.labels.suggest_1_detail;
+                    icon: AppIcons.workspace;
+                    clicked => { AppData.input_text = AppData.labels.suggest_1; landing-composer.focus-input(); }
+                }
+                SuggestionCard {
+                    compact: true;
+                    title: AppData.labels.suggest_2_title;
+                    detail: AppData.labels.suggest_2_detail;
+                    icon: AppIcons.activity;
+                    clicked => { AppData.input_text = AppData.labels.suggest_2; landing-composer.focus-input(); }
+                }
+                SuggestionCard {
+                    compact: true;
+                    title: AppData.labels.suggest_3_title;
+                    detail: AppData.labels.suggest_3_detail;
+                    icon: AppIcons.file;
+                    clicked => { AppData.input_text = AppData.labels.suggest_3; landing-composer.focus-input(); }
+                }
+            }
+            HorizontalLayout {
+                spacing: 7px;
+                alignment: start;
+                Icon {
+                    source: AppIcons.lock;
+                    width: 14px;
+                    height: 18px;
+                    colorize: MaterialPalette.on_surface_variant;
+                }
+                MaterialText {
+                    text: AppData.labels.local_records;
+                    style: MaterialTypography.body_small;
+                    color: MaterialPalette.on_surface_variant;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+    if AppData.messages.length > 0 : VerticalLayout {
+        padding-left: root.column-padding;
+        padding-right: root.column-padding;
+        padding-top: root.narrow ? 16px : 26px;
+        padding-bottom: root.narrow ? 16px : 24px;
+        spacing: 18px;
+        ScrollView {
+            vertical-stretch: 1;
+            width: 100%;
+            VerticalLayout {
+                width: 100%;
+                alignment: start;
+                spacing: 20px;
+                padding-right: 5px;
+                for message in AppData.messages : HorizontalLayout {
+                    alignment: message.is_user ? end : start;
+                    Rectangle {
+                        width: min((root.width - 2 * root.column-padding) * 0.94, 740px);
+                        background: message.is_user ? MaterialPalette.primary_container : MaterialPalette.surface_container_low;
+                        border-radius: 18px;
+                        VerticalLayout {
+                            padding: 18px;
+                            spacing: 10px;
+                            HorizontalLayout {
+                                spacing: 8px;
+                                MaterialText {
+                                    text: message.author;
+                                    font-size: 13px * MaterialConfig.font_scale;
+                                    font-weight: 600;
+                                    color: MaterialPalette.on_surface;
+                                    vertical-alignment: center;
+                                }
+                                if message.status != "" : Pill { text: message.status; }
+                                Rectangle { horizontal-stretch: 1; }
+                                MaterialText {
+                                    text: message.time;
+                                    style: MaterialTypography.body_small;
+                                    color: MaterialPalette.on_surface_variant;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            MaterialText {
+                                text: message.body;
+                                font-size: 15px * MaterialConfig.font_scale;
+                                color: MaterialPalette.on_surface;
+                                wrap: word-wrap;
+                            }
+                            if message.detail != "" : LinkButton {
+                                text: message.expanded ? AppData.labels.hide_details : AppData.labels.show_details;
+                                clicked => { Logic.toggle-message(message.id); }
+                            }
+                            if message.expanded : CodeBlock { text: message.detail; width: 100%; }
+                        }
+                    }
+                }
+            }
+        }
+        TaskComposer { compact: root.narrow; landing-placeholder: AppData.labels.followup_hint; }
+    }
+}
+
+component FlowsPage inherits Rectangle {
+    property <bool> narrow: root.width < 620px;
+    VerticalLayout {
+        padding: root.narrow ? 18px : 28px;
+        spacing: 18px;
+        height: 100%;
+        FlexboxLayout {
+            vertical-stretch: 0;
+            spacing: 10px;
+            TextField {
+                label: AppData.labels.flow_search_hint;
+                width: min(320px, root.width - (root.narrow ? 36px : 56px));
+                text <=> AppData.flow_filter_text;
+                edited(text) => { Logic.set-flow-filter(text); }
+            }
+            for option in AppData.flow_kinds : ChoiceChip {
+                label: option.label;
+                selected: AppData.flow_kind == option.value;
+                clicked => { Logic.set-flow-kind(option.value); }
+            }
+            LinkButton {
+                text: AppData.labels.export_timeline;
+                clicked => { Logic.export-flows(); }
+            }
+        }
+        if AppData.export_notice != "" : MaterialText {
+            text: AppData.export_notice;
+            style: MaterialTypography.body_small;
+            color: MaterialPalette.on_surface_variant;
+            wrap: word-wrap;
+        }
+        if AppData.flows.length == 0 : EmptyState {
+            vertical-stretch: 1;
+            title: AppData.labels.no_matching_events;
+            detail: AppData.labels.no_matching_events_detail;
+            icon: AppIcons.activity;
+        }
+        if AppData.flows.length > 0 : ScrollView {
+            vertical-stretch: 1;
+            width: 100%;
+            VerticalLayout {
+                width: 100%;
+                alignment: start;
+                spacing: 0;
+                padding-right: 5px;
+                for flow in AppData.flows : HorizontalLayout {
+                    spacing: 16px;
+                    Rectangle {
+                        width: 16px;
+                        Rectangle { x: 7px; y: 0px; width: 2px; height: 100%; background: MaterialPalette.outline_variant; }
+                        Rectangle {
+                            x: 3px;
+                            y: 24px;
+                            width: 10px;
+                            height: 10px;
+                            border-radius: 5px;
+                            background: flow.tone == 1 ? MaterialPalette.error : flow.tone == 2 ? MaterialPalette.tertiary : MaterialPalette.secondary;
+                        }
+                    }
+                    VerticalLayout {
+                        padding-top: 18px;
+                        padding-bottom: 18px;
+                        spacing: 10px;
+                        HorizontalLayout {
+                            spacing: 12px;
+                            MaterialText {
+                                text: flow.kind_label;
+                                font-size: 12px * MaterialConfig.font_scale;
+                                font-weight: 600;
+                                color: flow.tone == 1 ? MaterialPalette.error : flow.tone == 2 ? MaterialPalette.tertiary : MaterialPalette.secondary;
+                            }
+                            Rectangle { horizontal-stretch: 1; }
+                            MaterialText {
+                                text: flow.time;
+                                style: MaterialTypography.body_small;
+                                color: MaterialPalette.on_surface_variant;
+                            }
+                        }
+                        MaterialText {
+                            text: flow.label;
+                            style: MaterialTypography.body_medium;
+                            color: MaterialPalette.on_surface;
+                            wrap: word-wrap;
+                        }
+                        LinkButton {
+                            text: AppData.labels.arguments_result;
+                            clicked => { Logic.toggle-flow(flow.id); }
+                        }
+                        if flow.expanded : CodeBlock { text: flow.detail; width: 100%; }
+                        Rectangle { height: 1px; background: MaterialPalette.outline_variant; }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component UsagePage inherits Rectangle {
+    property <bool> narrow: root.width < 760px || MaterialConfig.font_scale > 1.2;
+    property <length> page-padding: root.narrow ? 18px : 28px;
+    property <[ChoiceItem]> range_options: [
+        { value: "today", label: AppData.labels.range_today },
+        { value: "7d", label: AppData.labels.range_7d },
+        { value: "30d", label: AppData.labels.range_30d },
+        { value: "all", label: AppData.labels.range_all },
+    ];
+    property <[ChoiceItem]> granularity_options: [
+        { value: "hour", label: AppData.labels.granularity_hour },
+        { value: "day", label: AppData.labels.granularity_day },
+        { value: "week", label: AppData.labels.granularity_week },
+    ];
+    VerticalLayout {
+        padding: root.narrow ? 18px : 28px;
+        spacing: 18px;
+        height: 100%;
+
+        FlexboxLayout {
+            vertical-stretch: 0;
+            spacing: 8px;
+            for option in root.range_options : ChoiceChip {
+                label: option.label;
+                selected: AppData.usage_range == option.value;
+                clicked => { Logic.set-usage-range(option.value); }
+            }
+            for option in root.granularity_options : ChoiceChip {
+                label: option.label;
+                selected: AppData.usage_granularity == option.value;
+                clicked => { Logic.set-granularity(option.value); }
+            }
+            ActionButton {
+                text: AppData.labels.refresh;
+                clicked => { Logic.refresh-usage(); }
+            }
+            ActionButton {
+                text: "CSV";
+                clicked => { Logic.export-usage("csv"); }
+            }
+            ActionButton {
+                text: "JSON";
+                clicked => { Logic.export-usage("json"); }
+            }
+            if AppData.usage_loading : MaterialText {
+                text: AppData.labels.usage_loading;
+                style: MaterialTypography.label_small;
+                color: MaterialPalette.on_surface_variant;
+                vertical-alignment: center;
+            }
+        }
+        if AppData.export_notice != "" : MaterialText {
+            text: AppData.export_notice;
+            style: MaterialTypography.body_small;
+            color: MaterialPalette.on_surface_variant;
+            wrap: word-wrap;
+        }
+        if AppData.usage_error != "" : Panel {
+            title: AppData.labels.usage_unavailable;
+            subtitle: AppData.usage_error;
+            ActionButton {
+                text: AppData.labels.retry;
+                clicked => { Logic.refresh-usage(); }
+            }
+        }
+        if !AppData.usage_loaded : EmptyState {
+            vertical-stretch: 1;
+            icon: AppIcons.usage;
+            title: AppData.labels.usage_loading;
+            detail: AppData.labels.usage_loading_detail;
+        }
+        if AppData.usage_loaded && AppData.usage_empty : EmptyState {
+            vertical-stretch: 1;
+            icon: AppIcons.usage;
+            title: AppData.labels.usage_empty_title;
+            detail: AppData.labels.usage_empty_detail;
+        }
+        if AppData.usage_loaded && !AppData.usage_empty : ScrollView {
+            vertical-stretch: 1;
+            width: 100%;
+            VerticalLayout {
+                width: 100%;
+                alignment: start;
+                spacing: 18px;
+                padding-right: 5px;
+
+                FlexboxLayout {
+            vertical-stretch: 0;
+                    spacing: 10px;
+                    for metric in AppData.metrics : MetricCard {
+                        width: (root.width - 2 * root.page-padding - 5px - (root.narrow ? 10px : 30px)) / (root.narrow ? 2 : 4);
+                        title: metric.title;
+                        value: metric.value;
+                        detail: metric.detail;
+                    }
+                }
+
+                Panel {
+                    title: AppData.labels.trend;
+                    subtitle: AppData.labels.trend_sub;
+                    HorizontalLayout {
+                        spacing: 14px;
+                        alignment: stretch;
+                        HorizontalLayout {
+                            spacing: 6px;
+                            alignment: stretch;
+                            Rectangle { width: 9px; height: 9px; border-radius: 5px; background: MaterialPalette.primary; }
+                            MaterialText { text: AppData.labels.legend_input; style: MaterialTypography.label_small; color: MaterialPalette.on_surface_variant; }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            alignment: stretch;
+                            Rectangle { width: 9px; height: 9px; border-radius: 5px; background: MaterialPalette.tertiary; }
+                            MaterialText { text: AppData.labels.legend_output; style: MaterialTypography.label_small; color: MaterialPalette.on_surface_variant; }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            alignment: stretch;
+                            Rectangle { width: 9px; height: 9px; border-radius: 5px; background: MaterialPalette.secondary; }
+                            MaterialText { text: AppData.labels.legend_cache; style: MaterialTypography.label_small; color: MaterialPalette.on_surface_variant; }
+                        }
+                    }
+                    if AppData.bars.length == 0 : MaterialText {
+                        text: AppData.labels.no_chart_data;
+                        style: MaterialTypography.body_small;
+                        color: MaterialPalette.on_surface_variant;
+                    }
+                    if AppData.bars.length > 0 : Rectangle {
+                        height: 220px;
+                        width: 100%;
+                        HorizontalLayout {
+                            spacing: 3px;
+                            for bar in AppData.bars : Rectangle {
+                                horizontal-stretch: 1;
+                                height: 100%;
+                                clip: true;
+                                VerticalLayout {
+                                    alignment: end;
+                                    spacing: 0;
+                                    if bar.cache > 0 : Rectangle {
+                                        height: parent.height * bar.cache;
+                                        background: MaterialPalette.secondary;
+                                    }
+                                    if bar.output > 0 : Rectangle {
+                                        height: parent.height * bar.output;
+                                        background: MaterialPalette.tertiary;
+                                    }
+                                    if bar.input > 0 : Rectangle {
+                                        height: parent.height * bar.input;
+                                        background: MaterialPalette.primary;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if AppData.bars.length > 0 : HorizontalLayout {
+                        MaterialText { text: AppData.chart_start; style: MaterialTypography.label_small; color: MaterialPalette.on_surface_variant; }
+                        Rectangle { horizontal-stretch: 1; }
+                        MaterialText { text: AppData.chart_end; style: MaterialTypography.label_small; color: MaterialPalette.on_surface_variant; }
+                    }
+                }
+
+                Panel {
+                    title: AppData.labels.composition;
+                    subtitle: AppData.labels.composition_sub;
+                    Rectangle {
+                        height: 16px;
+                        border-radius: 8px;
+                        clip: true;
+                        background: MaterialPalette.surface_container_highest;
+                        for item in AppData.composition : Rectangle {
+                            x: parent.width * item.offset;
+                            width: parent.width * item.share;
+                            height: 100%;
+                            background: item.tone == 0 ? MaterialPalette.primary : item.tone == 1 ? MaterialPalette.tertiary : item.tone == 2 ? MaterialPalette.secondary : MaterialPalette.outline;
+                        }
+                    }
+                    for item in AppData.composition : HorizontalLayout {
+                        spacing: 8px;
+                        alignment: stretch;
+                        Rectangle {
+                            width: 10px;
+                            height: 10px;
+                            border-radius: 5px;
+                            background: item.tone == 0 ? MaterialPalette.primary : item.tone == 1 ? MaterialPalette.tertiary : item.tone == 2 ? MaterialPalette.secondary : MaterialPalette.outline;
+                        }
+                        MaterialText {
+                            text: item.label;
+                            style: MaterialTypography.body_small;
+                            color: MaterialPalette.on_surface;
+                            horizontal-stretch: 1;
+                        }
+                        MaterialText {
+                            text: item.amount;
+                            style: MaterialTypography.body_small;
+                            color: MaterialPalette.on_surface;
+                        }
+                        MaterialText {
+                            text: item.share_text;
+                            style: MaterialTypography.label_small;
+                            color: MaterialPalette.on_surface_variant;
+                        }
+                    }
+                }
+
+                Panel {
+                    title: AppData.labels.cost_breakdown;
+                    subtitle: AppData.labels.cost_breakdown_sub;
+                    for row in AppData.cost_rows : HorizontalLayout {
+                        spacing: 8px;
+                        MaterialText {
+                            text: row.key;
+                            style: MaterialTypography.body_small;
+                            color: MaterialPalette.on_surface_variant;
+                            horizontal-stretch: 1;
+                        }
+                        MaterialText {
+                            text: row.value;
+                            style: MaterialTypography.body_small;
+                            color: MaterialPalette.on_surface;
+                        }
+                    }
+                }
+
+                Panel {
+                    title: AppData.labels.activity;
+                    subtitle: AppData.labels.activity_sub;
+                    Rectangle {
+                        width: 100%;
+                        height: 148px;
+                        for cell[index] in AppData.heat : Rectangle {
+                            x: floor(index / 7) * 21px;
+                            y: Math.mod(index, 7) * 21px;
+                            width: 18px;
+                            height: 18px;
+                            border-radius: 4px;
+                            background: cell.level == 0 ? MaterialPalette.surface_container_highest : MaterialPalette.primary.with_alpha(0.3 + 0.16 * cell.level);
+                        }
+                    }
+                }
+
+                Panel {
+                    title: AppData.labels.by_model;
+                    subtitle: AppData.labels.by_model_sub;
+                    if !root.narrow : HorizontalLayout {
+                        spacing: 12px;
+                        MaterialText { text: AppData.labels.table_model; style: MaterialTypography.label_medium; color: MaterialPalette.on_surface_variant; horizontal-stretch: 3; }
+                        MaterialText { text: AppData.labels.table_provider; style: MaterialTypography.label_medium; color: MaterialPalette.on_surface_variant; horizontal-stretch: 2; }
+                        MaterialText { text: AppData.labels.table_calls; style: MaterialTypography.label_medium; color: MaterialPalette.on_surface_variant; width: 52px; }
+                        MaterialText { text: AppData.labels.table_tokens; style: MaterialTypography.label_medium; color: MaterialPalette.on_surface_variant; width: 74px; }
+                        MaterialText { text: AppData.labels.table_cost; style: MaterialTypography.label_medium; color: MaterialPalette.on_surface_variant; width: 82px; horizontal-alignment: right; }
+                    }
+                    for row in AppData.model_rows : VerticalLayout {
+                        spacing: 10px;
+                        if root.narrow : VerticalLayout {
+                            spacing: 6px;
+                            MaterialText { text: row.model; style: MaterialTypography.label_large; color: MaterialPalette.on_surface; wrap: word-wrap; }
+                            MaterialText { text: row.provider; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; }
+                            HorizontalLayout {
+                                spacing: 12px;
+                                MaterialText { text: "\{row.calls} \{AppData.labels.table_calls}"; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; }
+                                MaterialText { text: "\{row.tokens} \{AppData.labels.table_tokens}"; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; }
+                                Rectangle { horizontal-stretch: 1; }
+                                MaterialText { text: row.cost; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; }
+                            }
+                        }
+                        if !root.narrow : HorizontalLayout {
+                            spacing: 12px;
+                            MaterialText { text: row.model; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; horizontal-stretch: 3; }
+                            MaterialText { text: row.provider; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; horizontal-stretch: 2; }
+                            MaterialText { text: row.calls; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; width: 52px; }
+                            MaterialText { text: row.tokens; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; width: 74px; }
+                            MaterialText { text: row.cost; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; width: 82px; horizontal-alignment: right; }
+                        }
+                        Rectangle {
+                            height: 5px;
+                            border-radius: 3px;
+                            background: MaterialPalette.surface_container;
+                            Rectangle { width: parent.width * row.share; height: 100%; border-radius: 3px; background: MaterialPalette.primary; }
+                        }
+                    }
+                }
+
+                Panel {
+                    title: AppData.labels.by_role;
+                    subtitle: AppData.labels.by_role_sub;
+                    for row in AppData.role_rows : VerticalLayout {
+                        spacing: 10px;
+                        HorizontalLayout {
+                            spacing: 12px;
+                            MaterialText { text: row.role; style: MaterialTypography.label_large; color: MaterialPalette.on_surface; horizontal-stretch: 1; }
+                            MaterialText { text: row.tokens; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; }
+                            MaterialText { text: row.cost; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; }
+                        }
+                        Rectangle {
+                            height: 5px;
+                            border-radius: 3px;
+                            background: MaterialPalette.surface_container;
+                            Rectangle { width: parent.width * row.share; height: 100%; border-radius: 3px; background: MaterialPalette.tertiary; }
+                        }
+                    }
+                }
+
+                Panel {
+                    title: AppData.labels.tool_usage;
+                    if !root.narrow : HorizontalLayout {
+                        spacing: 12px;
+                        MaterialText { text: AppData.labels.table_tool; style: MaterialTypography.label_medium; color: MaterialPalette.on_surface_variant; horizontal-stretch: 1; }
+                        MaterialText { text: AppData.labels.table_calls; style: MaterialTypography.label_medium; color: MaterialPalette.on_surface_variant; width: 60px; }
+                        MaterialText { text: AppData.labels.table_failed; style: MaterialTypography.label_medium; color: MaterialPalette.on_surface_variant; width: 60px; }
+                        MaterialText { text: AppData.labels.table_avg; style: MaterialTypography.label_medium; color: MaterialPalette.on_surface_variant; width: 72px; horizontal-alignment: right; }
+                    }
+                    for row in AppData.tool_rows : VerticalLayout {
+                        spacing: 8px;
+                        if root.narrow : VerticalLayout {
+                            spacing: 8px;
+                            MaterialText { text: row.tool; style: MaterialTypography.label_large; color: MaterialPalette.on_surface; wrap: word-wrap; }
+                            MaterialText { text: "\{AppData.labels.table_calls} \{row.calls}    \{AppData.labels.table_failed} \{row.failures}    \{row.avg}"; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; wrap: word-wrap; }
+                        }
+                        if !root.narrow : HorizontalLayout {
+                            spacing: 12px;
+                            MaterialText { text: row.tool; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; horizontal-stretch: 1; }
+                            MaterialText { text: row.calls; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; width: 60px; }
+                            MaterialText { text: row.failures; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; width: 60px; }
+                            MaterialText { text: row.avg; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; width: 72px; horizontal-alignment: right; }
+                        }
+                        Rectangle { height: 1px; background: MaterialPalette.outline_variant; }
+                    }
+                }
+
+                Panel {
+                    title: AppData.labels.failures;
+                    for row in AppData.error_rows : HorizontalLayout {
+                        spacing: 8px;
+                        MaterialText { text: row.category; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; horizontal-stretch: 1; }
+                        MaterialText { text: row.requests; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; }
+                    }
+                }
+
+                Panel {
+                    title: AppData.labels.sessions;
+                    subtitle: AppData.labels.sessions_sub;
+                    TextField {
+                        label: AppData.labels.session_filter_hint;
+                        text <=> AppData.session_filter_text;
+                        edited(text) => { Logic.set-session-filter(text); }
+                    }
+                    for row in AppData.session_rows : ListTile {
+                        text: row.title;
+                        supporting_text: row.support;
+                        clicked => { Logic.inspect-session(row.id); }
+                    }
+                    if AppData.session_detail_text != "" : CodeBlock {
+                        text: AppData.session_detail_text;
+                        width: 100%;
+                    }
+                }
+            }
+        }
+    }
+}
+
+component SettingsPage inherits Rectangle {
+    property <length> page-padding: max(root.width < 620px ? 18px : 28px, (root.width - 1040px) / 2);
+    ScrollView {
+        width: 100%;
+        height: 100%;
+        VerticalLayout {
+            width: 100%;
+            alignment: start;
+            padding-left: root.page-padding;
+            padding-right: root.page-padding;
+            padding-top: 28px;
+            padding-bottom: 28px;
+            spacing: 18px;
+
+            Panel {
+                title: AppData.labels.local_runtime;
+                subtitle: AppData.labels.local_runtime_sub;
+                FlexboxLayout {
+            vertical-stretch: 0;
+                    spacing: 8px;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: stretch;
+                        StatusDot { ok: AppData.connected; }
+                        MaterialText {
+                            text: AppData.connected ? AppData.labels.online : AppData.labels.offline;
+                            style: MaterialTypography.body_small;
+                            color: MaterialPalette.on_surface;
+                        }
+                    }
+                    Pill { text: AppData.uptime_text; }
+                    Pill { text: "\{AppData.worker_count} \{AppData.labels.workers_unit}"; }
+                    Pill { text: "\{AppData.event_count} \{AppData.labels.events_unit}"; }
+                }
+                MaterialText {
+                    text: AppData.status_text;
+                    style: MaterialTypography.body_small;
+                    color: MaterialPalette.on_surface_variant;
+                    wrap: word-wrap;
+                }
+            }
+
+            Panel {
+                title: AppData.labels.appearance;
+                subtitle: AppData.labels.appearance_sub;
+                FlexboxLayout {
+            vertical-stretch: 0;
+                    spacing: 8px;
+                    alignment: stretch;
+                    MaterialText {
+                        text: AppData.labels.language;
+                        style: MaterialTypography.body_small;
+                        color: MaterialPalette.on_surface_variant;
+                    }
+                    ChoiceChip {
+                        label: "中文";
+                        selected: AppData.language == "zh";
+                        clicked => { Logic.set-language("zh"); }
+                    }
+                    ChoiceChip {
+                        label: "English";
+                        selected: AppData.language == "en";
+                        clicked => { Logic.set-language("en"); }
+                    }
+                }
+                FlexboxLayout {
+            vertical-stretch: 0;
+                    spacing: 8px;
+                    alignment: stretch;
+                    MaterialText {
+                        text: AppData.labels.appearance;
+                        style: MaterialTypography.body_small;
+                        color: MaterialPalette.on_surface_variant;
+                    }
+                    ChoiceChip {
+                        label: AppData.labels.theme_system;
+                        selected: AppData.theme == "system";
+                        clicked => { Logic.set-theme("system"); }
+                    }
+                    ChoiceChip {
+                        label: AppData.labels.theme_light;
+                        selected: AppData.theme == "light";
+                        clicked => { Logic.set-theme("light"); }
+                    }
+                    ChoiceChip {
+                        label: AppData.labels.theme_dark;
+                        selected: AppData.theme == "dark";
+                        clicked => { Logic.set-theme("dark"); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: stretch;
+                    MaterialText {
+                        text: AppData.labels.font_scale_label;
+                        style: MaterialTypography.body_small;
+                        color: MaterialPalette.on_surface_variant;
+                    }
+                    Slider {
+                        enabled: true;
+                        horizontal-stretch: 1;
+                        minimum: 0.8;
+                        maximum: 1.5;
+                        value <=> AppData.font_scale;
+                        value_changed(value) => { Logic.set-font-scale(value); }
+                    }
+                    MaterialText {
+                        text: "\{round(AppData.font_scale * 100)}%";
+                        style: MaterialTypography.label_small;
+                        color: MaterialPalette.on_surface;
+                        width: 42px;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: stretch;
+                    MaterialText {
+                        text: AppData.labels.auto_refresh;
+                        style: MaterialTypography.body_small;
+                        color: MaterialPalette.on_surface;
+                        horizontal-stretch: 1;
+                    }
+                    Switch {
+                        checked: AppData.auto_refresh;
+                        checked_state_changed(checked) => { Logic.set-auto-refresh(checked); }
+                    }
+                }
+                FlexboxLayout {
+            vertical-stretch: 0;
+                    spacing: 8px;
+                    alignment: stretch;
+                    MaterialText {
+                        text: AppData.labels.surface;
+                        style: MaterialTypography.body_small;
+                        color: MaterialPalette.on_surface_variant;
+                    }
+                    ChoiceChip {
+                        label: AppData.labels.surface_opaque;
+                        selected: AppData.surface == "opaque";
+                        clicked => { Logic.set-effect("off"); }
+                    }
+                    ChoiceChip {
+                        label: AppData.labels.surface_translucent;
+                        selected: AppData.surface == "translucent";
+                        clicked => { Logic.set-effect("translucent"); }
+                    }
+                }
+                MaterialText {
+                    text: AppData.labels.blur_note;
+                    style: MaterialTypography.label_small;
+                    color: MaterialPalette.on_surface_variant;
+                    wrap: word-wrap;
+                }
+            }
+
+            Panel {
+                title: AppData.labels.models;
+                subtitle: AppData.labels.models_sub;
+                for provider in AppData.providers : Rectangle {
+                    background: MaterialPalette.surface_container_high;
+                    border-radius: 10px;
+                    VerticalLayout {
+                        padding: 10px;
+                        spacing: 4px;
+                        FlexboxLayout {
+            vertical-stretch: 0;
+                            spacing: 8px;
+                            alignment: stretch;
+                            MaterialText {
+                                text: provider.id;
+                                style: MaterialTypography.label_large;
+                                color: MaterialPalette.on_surface;
+                            }
+                            Pill {
+                                text: provider.kind;
+                                tint: MaterialPalette.primary_container;
+                                ink: MaterialPalette.on_primary_container;
+                            }
+                            MaterialText {
+                                text: provider.base_url;
+                                style: MaterialTypography.body_small;
+                                color: MaterialPalette.on_surface;
+                            }
+                            MaterialText {
+                                text: provider.model_count;
+                                style: MaterialTypography.label_small;
+                                color: MaterialPalette.on_surface_variant;
+                            }
+                        }
+                        MaterialText {
+                            text: provider.models;
+                            style: MaterialTypography.label_small;
+                            color: MaterialPalette.on_surface_variant;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+                TextField {
+                    label: AppData.labels.provider_id;
+                    text <=> AppData.provider_id;
+                }
+                FlexboxLayout {
+            vertical-stretch: 0;
+                    spacing: 8px;
+                    alignment: stretch;
+                    MaterialText {
+                        text: AppData.labels.protocol;
+                        style: MaterialTypography.body_small;
+                        color: MaterialPalette.on_surface_variant;
+                    }
+                    for kind in ["openai", "anthropic", "gemini", "ollama", "llama_cpp", "mnn", "custom"] : ChoiceChip {
+                        label: kind;
+                        selected: AppData.provider_kind == kind;
+                        clicked => { Logic.set-provider-kind(kind); }
+                    }
+                }
+                TextField {
+                    label: "Base URL";
+                    text <=> AppData.provider_base_url;
+                }
+                TextField {
+                    label: "API Key";
+                    text <=> AppData.provider_api_key;
+                    input-type: InputType.password;
+                }
+                TextField {
+                    label: AppData.labels.models_comma;
+                    text <=> AppData.provider_models;
+                }
+                MaterialText {
+                    text: AppData.labels.custom_headers_body;
+                    style: MaterialTypography.label_large;
+                    color: MaterialPalette.on_surface;
+                }
+                TextField {
+                    label: AppData.labels.headers_json;
+                    text <=> AppData.provider_headers;
+                }
+                TextField {
+                    label: AppData.labels.body_json;
+                    text <=> AppData.provider_body;
+                }
+                FlexboxLayout {
+            vertical-stretch: 0;
+                    spacing: 8px;
+                    alignment: stretch;
+                    PrimaryButton {
+                        text: AppData.labels.register;
+                        enabled: AppData.connected && !AppData.provider_busy && AppData.provider_id != "" && AppData.provider_base_url != "" && AppData.provider_models != "";
+                        clicked => { Logic.register-provider(); }
+                    }
+                    ActionButton {
+                        text: AppData.labels.probe;
+                        enabled: AppData.connected && !AppData.provider_busy;
+                        clicked => { Logic.probe-provider(); }
+                    }
+                    if AppData.provider_busy : MaterialText {
+                        text: AppData.labels.submitting;
+                        style: MaterialTypography.label_small;
+                        color: MaterialPalette.on_surface_variant;
+                    }
+                }
+                if AppData.provider_notice != "" : MaterialText {
+                    text: AppData.provider_notice;
+                    style: MaterialTypography.body_small;
+                    color: MaterialPalette.on_surface_variant;
+                    wrap: word-wrap;
+                }
+            }
+
+            Panel {
+                title: AppData.labels.catalog;
+                subtitle: AppData.labels.catalog_sub;
+                FlexboxLayout {
+            vertical-stretch: 0;
+                    spacing: 8px;
+                    alignment: stretch;
+                    TextField {
+                        label: AppData.labels.catalog_search_hint;
+                        width: min(300px, root.width - 2 * root.page-padding - 48px);
+                        text <=> AppData.catalog_query;
+                        accepted(text) => { Logic.search-catalog(text, AppData.catalog_reasoning); }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: stretch;
+                        MaterialText {
+                            text: AppData.labels.reasoning_only;
+                            style: MaterialTypography.body_small;
+                            color: MaterialPalette.on_surface;
+                        }
+                        Switch {
+                            checked: AppData.catalog_reasoning;
+                            checked_state_changed(checked) => { AppData.catalog_reasoning = checked; }
+                        }
+                    }
+                    ActionButton {
+                        text: AppData.labels.search;
+                        enabled: AppData.connected && !AppData.catalog_busy;
+                        clicked => { Logic.search-catalog(AppData.catalog_query, AppData.catalog_reasoning); }
+                    }
+                    if AppData.catalog_busy : MaterialText {
+                        text: AppData.labels.submitting;
+                        style: MaterialTypography.label_small;
+                        color: MaterialPalette.on_surface_variant;
+                    }
+                }
+                for hit in AppData.catalog : HorizontalLayout {
+                    spacing: 8px;
+                    alignment: stretch;
+                    LinkButton {
+                        text: hit.model;
+                        clicked => { Logic.inspect-model(hit.provider, hit.model); }
+                    }
+                    Pill {
+                        text: hit.provider_name;
+                        tint: MaterialPalette.surface_container_high;
+                        ink: MaterialPalette.on_surface;
+                    }
+                    if hit.context != "" : MaterialText {
+                        text: hit.context;
+                        style: MaterialTypography.label_small;
+                        color: MaterialPalette.on_surface_variant;
+                    }
+                    if hit.reasoning : Pill {
+                        text: AppData.labels.reasoning_label;
+                        tint: MaterialPalette.primary_container;
+                        ink: MaterialPalette.on_primary_container;
+                    }
+                }
+                if AppData.capabilities_text != "" : CodeBlock {
+                    text: AppData.capabilities_text;
+                    width: 100%;
+                }
+                if AppData.catalog_status_text != "" : MaterialText {
+                    text: AppData.catalog_status_text;
+                    style: MaterialTypography.label_small;
+                    color: MaterialPalette.on_surface_variant;
+                    wrap: char-wrap;
+                }
+            }
+
+            Panel {
+                title: AppData.labels.watchdog;
+                subtitle: AppData.labels.watchdog_sub;
+                FlexboxLayout {
+            vertical-stretch: 0;
+                    spacing: 8px;
+                    alignment: stretch;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: stretch;
+                        StatusDot { ok: AppData.watchdog_healthy; }
+                        MaterialText {
+                            text: AppData.watchdog_healthy ? AppData.labels.watchdog_quiet : AppData.labels.watchdog_alerts;
+                            style: MaterialTypography.body_small;
+                            color: MaterialPalette.on_surface;
+                        }
+                    }
+                    MaterialText {
+                        text: AppData.watchdog_heartbeat;
+                        style: MaterialTypography.label_small;
+                        color: MaterialPalette.on_surface_variant;
+                    }
+                }
+                for alert in AppData.alerts : MaterialText {
+                    text: alert;
+                    style: MaterialTypography.body_small;
+                    color: MaterialPalette.error;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: stretch;
+                    TextField {
+                        horizontal-stretch: 1;
+                        label: AppData.labels.watchdog_ask_hint;
+                        text <=> AppData.watchdog_question;
+                        accepted(text) => { if !AppData.watchdog_busy && text != "" { Logic.ask-watchdog(text); } }
+                    }
+                    ActionButton {
+                        text: AppData.labels.ask;
+                        enabled: AppData.connected && !AppData.watchdog_busy && AppData.watchdog_question != "";
+                        clicked => { Logic.ask-watchdog(AppData.watchdog_question); }
+                    }
+                }
+                if AppData.watchdog_answer != "" : MaterialText {
+                    text: AppData.watchdog_answer;
+                    style: MaterialTypography.body_small;
+                    color: MaterialPalette.on_surface;
+                    wrap: word-wrap;
+                }
+            }
+
+            Panel {
+                title: AppData.labels.workers_tasks;
+                subtitle: AppData.labels.workers_tasks_sub;
+                if AppData.tasks.length == 0 : MaterialText {
+                    text: AppData.labels.no_tasks;
+                    style: MaterialTypography.body_small;
+                    color: MaterialPalette.on_surface_variant;
+                }
+                for task in AppData.tasks : Rectangle {
+                    background: MaterialPalette.surface_container_high;
+                    border-radius: 10px;
+                    VerticalLayout {
+                        padding: 10px;
+                        spacing: 5px;
+                        FlexboxLayout {
+            vertical-stretch: 0;
+                            spacing: 8px;
+                            alignment: stretch;
+                            MaterialText {
+                                text: task.title;
+                                style: MaterialTypography.label_large;
+                                color: MaterialPalette.on_surface;
+                            }
+                            Pill {
+                                text: task.status;
+                                tint: MaterialPalette.primary_container;
+                                ink: MaterialPalette.on_primary_container;
+                            }
+                            MaterialText {
+                                text: task.short_id;
+                                style: MaterialTypography.label_small;
+                                color: MaterialPalette.on_surface_variant;
+                            }
+                            if task.cancelable : ActionButton {
+                                text: AppData.labels.cancel;
+                                clicked => { Logic.cancel-worker(task.worker); }
+                            }
+                        }
+                        if task.result != "" : CodeBlock {
+                            text: task.result;
+                            width: 100%;
+                        }
+                    }
+                }
+            }
+
+            Panel {
+                title: AppData.labels.data_diag;
+                subtitle: AppData.labels.data_diag_sub;
+                if AppData.prices_text != "" : MaterialText {
+                    text: AppData.prices_text;
+                    style: MaterialTypography.label_small;
+                    color: MaterialPalette.on_surface_variant;
+                    wrap: char-wrap;
+                }
+                FlexboxLayout {
+            vertical-stretch: 0;
+                    spacing: 8px;
+                    alignment: stretch;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: stretch;
+                        MaterialText {
+                            text: AppData.labels.days_to_keep;
+                            style: MaterialTypography.body_small;
+                            color: MaterialPalette.on_surface_variant;
+                        }
+                        TextField {
+                            width: 86px;
+                            text <=> AppData.cleanup_days;
+                        }
+                    }
+                    ActionButton {
+                        text: AppData.labels.clean_usage;
+                        clicked => { Logic.cleanup-usage(AppData.cleanup_days); }
+                    }
+                    ActionButton {
+                        text: AppData.labels.refresh_catalog;
+                        clicked => { Logic.refresh-metadata(); }
+                    }
+                }
+                MaterialText {
+                    text: AppData.labels.memory_label;
+                    style: MaterialTypography.label_large;
+                    color: MaterialPalette.on_surface;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: stretch;
+                    TextField {
+                        horizontal-stretch: 1;
+                        label: AppData.labels.memory_path_hint;
+                        text <=> AppData.memory_path;
+                        accepted(text) => { if text != "" { Logic.read-memory(text); } }
+                    }
+                    ActionButton {
+                        text: AppData.labels.read;
+                        enabled: AppData.connected && AppData.memory_path != "";
+                        clicked => { Logic.read-memory(AppData.memory_path); }
+                    }
+                }
+                if AppData.memory_content != "" : CodeBlock {
+                    text: AppData.memory_content;
+                    width: 100%;
+                }
+            }
+
+            Panel {
+                title: "PotatoKing";
+                subtitle: AppData.version;
+                HorizontalLayout {
+                    spacing: 8px;
+                    MaterialText { text: AppData.labels.interface_label; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; width: 110px; }
+                    MaterialText { text: "Rust · Slint · Material 3"; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    MaterialText { text: AppData.labels.engine_label; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; width: 110px; }
+                    MaterialText { text: "Rust · Tokio · Hyper"; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    MaterialText { text: AppData.labels.data_label; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; width: 110px; }
+                    MaterialText { text: AppData.data_dir; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; wrap: char-wrap; horizontal-stretch: 1; }
+                }
+                MaterialText {
+                    text: AppData.labels.license;
+                    style: MaterialTypography.label_small;
+                    color: MaterialPalette.on_surface_variant;
+                }
+            }
+        }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "PotatoKing";
+    icon: @image-url("../assets/logo.png");
+    default-font-family: "Noto Sans CJK SC";
+    min-width: 320px;
+    min-height: 480px;
+    background: MaterialPalette.background;
+    out property <bool> compact: root.width < 840px || root.height < 560px;
+    out property <bool> system_dark: Palette.color_scheme == ColorScheme.dark;
+    property <string> page_title: AppData.current_tab == 0 ? AppData.labels.title_chat : AppData.current_tab == 1 ? AppData.labels.title_flows : AppData.current_tab == 2 ? AppData.labels.title_usage : AppData.labels.title_settings;
+    property <[NavigationItem]> nav_items: [
+        { icon: AppIcons.chat, selected_icon: AppIcons.chat_filled, text: AppData.labels.chat, show_badge: false, badge: "" },
+        { icon: AppIcons.flows, selected_icon: AppIcons.flows_filled, text: AppData.labels.flows, show_badge: false, badge: "" },
+        { icon: AppIcons.usage, selected_icon: AppIcons.usage_filled, text: AppData.labels.usage, show_badge: false, badge: "" },
+        { icon: AppIcons.settings, selected_icon: AppIcons.settings_filled, text: AppData.labels.settings, show_badge: false, badge: "" },
+    ];
+
+    Timer {
+        interval: 250ms;
+        running: true;
+        triggered => { Logic.tick(); }
+    }
+
+    HorizontalLayout {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+        padding-top: root.safe-area-insets.top;
+        padding-bottom: root.safe-area-insets.bottom;
+        padding-left: root.safe-area-insets.left;
+        padding-right: root.safe-area-insets.right;
+        spacing: 0;
+        if !root.compact : Rectangle {
+            width: 224px;
+            VerticalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 28px;
+                padding-bottom: 20px;
+                spacing: 6px;
+                Rectangle {
+                    height: 48px;
+                    vertical-stretch: 0;
+                    Rectangle {
+                        x: 6px;
+                        y: 3px;
+                        width: 38px;
+                        height: 38px;
+                        border-radius: 12px;
+                        clip: true;
+                        Image { source: @image-url("../assets/logo.png"); width: 100%; height: 100%; image-fit: cover; }
+                    }
+                    MaterialText {
+                        x: 54px;
+                        y: 0px;
+                        height: 26px;
+                        text: "PotatoKing";
+                        font-size: 18px;
+                        font-weight: 600;
+                        color: MaterialPalette.on_surface;
+                    }
+                    MaterialText {
+                        x: 54px;
+                        y: 28px;
+                        height: 18px;
+                        text: AppData.labels.workspace;
+                        style: MaterialTypography.body_small;
+                        color: MaterialPalette.on_surface_variant;
+                    }
+                }
+                Rectangle { height: 28px; }
+                NavRow {
+                    label: AppData.labels.chat;
+                    icon: AppData.current_tab == 0 ? AppIcons.chat_filled : AppIcons.chat;
+                    selected: AppData.current_tab == 0;
+                    clicked => { Logic.select-tab(0); }
+                }
+                NavRow {
+                    label: AppData.labels.flows;
+                    icon: AppData.current_tab == 1 ? AppIcons.flows_filled : AppIcons.flows;
+                    selected: AppData.current_tab == 1;
+                    badge: AppData.event_count > 0 ? "\{AppData.event_count}" : "";
+                    clicked => { Logic.select-tab(1); }
+                }
+                NavRow {
+                    label: AppData.labels.usage;
+                    icon: AppData.current_tab == 2 ? AppIcons.usage_filled : AppIcons.usage;
+                    selected: AppData.current_tab == 2;
+                    clicked => { Logic.select-tab(2); }
+                }
+                Rectangle { vertical-stretch: 1; }
+                NavRow {
+                    label: AppData.labels.settings;
+                    icon: AppData.current_tab == 3 ? AppIcons.settings_filled : AppIcons.settings;
+                    selected: AppData.current_tab == 3;
+                    clicked => { Logic.select-tab(3); }
+                }
+                Rectangle { height: 10px; }
+                Rectangle {
+                    height: 112px * MaterialConfig.font_scale;
+                    vertical-stretch: 0;
+                    background: MaterialPalette.surface;
+                    border-radius: 14px;
+                    border-width: 1px;
+                    border-color: MaterialPalette.outline_variant;
+                    MaterialText {
+                        x: 14px;
+                        y: 13px;
+                        text: AppData.labels.local_runtime;
+                        style: MaterialTypography.body_small;
+                        color: MaterialPalette.on_surface_variant;
+                    }
+                    Rectangle {
+                        x: 14px;
+                        y: 44px * MaterialConfig.font_scale;
+                        width: 7px;
+                        height: 7px;
+                        border-radius: 4px;
+                        background: AppData.connected ? MaterialPalette.secondary : MaterialPalette.error;
+                    }
+                    MaterialText {
+                        x: 28px;
+                        y: 34px * MaterialConfig.font_scale;
+                        height: 26px;
+                        text: AppData.connected ? AppData.labels.engine_online : AppData.labels.engine_offline;
+                        style: MaterialTypography.label_large;
+                        color: MaterialPalette.on_surface;
+                        vertical-alignment: center;
+                    }
+                    Rectangle {
+                        x: 14px;
+                        y: 72px * MaterialConfig.font_scale;
+                        width: parent.width - 28px;
+                        height: 1px;
+                        background: MaterialPalette.outline_variant;
+                    }
+                    MaterialText {
+                        x: 14px;
+                        y: 81px * MaterialConfig.font_scale;
+                        text: "\{AppData.worker_count} \{AppData.labels.workers_unit}";
+                        style: MaterialTypography.body_small;
+                        color: MaterialPalette.on_surface_variant;
+                    }
+                    MaterialText {
+                        x: parent.width - self.width - 14px;
+                        y: 81px * MaterialConfig.font_scale;
+                        text: AppData.uptime_text;
+                        style: MaterialTypography.body_small;
+                        color: MaterialPalette.on_surface_variant;
+                    }
+                }
+                Rectangle { height: 8px; }
+                MaterialText {
+                    text: AppData.version;
+                    font-size: 11px;
+                    color: MaterialPalette.on_surface_variant;
+                }
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            Rectangle {
+                x: 0px;
+                y: root.compact ? 0px : 12px;
+                width: parent.width - (root.compact ? 0px : 12px);
+                height: parent.height - (root.compact ? 0px : 24px);
+                background: MaterialPalette.surface;
+                border-radius: root.compact ? 0px : 22px;
+                border-width: root.compact ? 0px : 1px;
+                border-color: MaterialPalette.outline_variant;
+                clip: true;
+                VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 100%;
+                    height: 100%;
+                    spacing: 0;
+                    Rectangle {
+                        height: root.compact ? 64px : 76px;
+                        vertical-stretch: 0;
+                        if root.compact : Rectangle {
+                            x: 18px;
+                            y: 18px;
+                            width: 28px;
+                            height: 28px;
+                            border-radius: 9px;
+                            clip: true;
+                            Image { source: @image-url("../assets/logo.png"); width: 100%; height: 100%; image-fit: cover; }
+                        }
+                        MaterialText {
+                            x: root.compact ? 58px : 28px;
+                            height: 100%;
+                            width: parent.width - (root.compact ? 172px : 320px);
+                            text: root.page_title;
+                            font-size: root.compact ? 17px * MaterialConfig.font_scale : 19px * MaterialConfig.font_scale;
+                            font-weight: 600;
+                            color: MaterialPalette.on_surface;
+                            vertical-alignment: center;
+                        }
+                        if !root.compact : LinkButton {
+                            x: parent.width - self.width - 74px;
+                            y: (parent.height - self.height) / 2;
+                            icon: AppIcons.model;
+                            text: AppData.model_configured ? AppData.labels.model_configured : AppData.labels.model_missing;
+                            clicked => { Logic.select-tab(3); }
+                        }
+                        if root.compact : Rectangle {
+                            x: parent.width - 92px;
+                            y: (parent.height - self.height) / 2;
+                            width: 32px;
+                            height: 32px;
+                            border-radius: 10px;
+                            background: AppData.connected ? MaterialPalette.primary_container : MaterialPalette.error_container;
+                            Rectangle {
+                                x: 12px;
+                                y: 12px;
+                                width: 8px;
+                                height: 8px;
+                                border-radius: 4px;
+                                background: AppData.connected ? MaterialPalette.secondary : MaterialPalette.error;
+                            }
+                            accessible-role: text;
+                            accessible-label: AppData.connected ? AppData.labels.engine_online : AppData.labels.engine_offline;
+                        }
+                        IconButton {
+                            x: parent.width - 56px;
+                            y: (parent.height - self.height) / 2;
+                            width: 40px;
+                            height: 40px;
+                            icon: AppIcons.refresh;
+                            tooltip: AppData.labels.refresh;
+                            clicked => { Logic.refresh(); }
+                        }
+                    }
+                    Rectangle { height: 1px; vertical-stretch: 0; background: MaterialPalette.outline_variant.with_alpha(65%); }
+                    Rectangle {
+                        vertical-stretch: 1;
+                        width: 100%;
+                        clip: true;
+                        if AppData.current_tab == 0 : ChatPage { width: 100%; height: 100%; }
+                        if AppData.current_tab == 1 : FlowsPage { width: 100%; height: 100%; }
+                        if AppData.current_tab == 2 : UsagePage { width: 100%; height: 100%; }
+                        if AppData.current_tab == 3 : SettingsPage { width: 100%; height: 100%; }
+                    }
+                    if root.compact : NavigationBar {
+                        current_index <=> AppData.current_tab;
+                        index_changed(i) => { Logic.select-tab(i); }
+                        items: root.nav_items;
+                    }
+                }
+            }
+        }
+    }
+}
