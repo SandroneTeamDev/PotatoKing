@@ -1,0 +1,515 @@
+import {
+    MaterialPalette,
+    MaterialTypography,
+    MaterialText,
+    TextField,
+    FilledButton,
+    TonalButton,
+    TextButton,
+    IconButton,
+    Icon,
+    Switch,
+    Slider,
+    ScrollView,
+    ListTile,
+    NavigationBar,
+    NavigationItem,
+    MaterialConfig,
+} from "@material";
+import { AppData, Logic } from "state.slint";
+import { AppIcons } from "icons.slint";
+
+export component ActionButton inherits TonalButton {
+    vertical-stretch: 0;
+    height: 40px * MaterialConfig.font_scale;
+}
+
+export component PrimaryButton inherits FilledButton {
+    vertical-stretch: 0;
+    height: 40px * MaterialConfig.font_scale;
+}
+
+export component LinkButton inherits TextButton {
+    vertical-stretch: 0;
+    height: 40px * MaterialConfig.font_scale;
+}
+
+export component Pill inherits Rectangle {
+    in property <string> text;
+    in property <color> tint: MaterialPalette.surface_container_high;
+    in property <color> ink: MaterialPalette.on_surface_variant;
+    height: 28px;
+    vertical-stretch: 0;
+    horizontal-stretch: 0;
+    width: pill-text.preferred-width + 20px;
+    border-radius: 8px;
+    background: root.tint;
+    pill-text := MaterialText {
+        x: 10px;
+        width: parent.width - 20px;
+        height: 100%;
+        text: root.text;
+        color: root.ink;
+        style: MaterialTypography.label_medium;
+        vertical-alignment: center;
+    }
+}
+
+export component StatusDot inherits Rectangle {
+    in property <bool> ok;
+    width: 8px;
+    height: 8px;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    border-radius: 4px;
+    background: root.ok ? MaterialPalette.secondary : MaterialPalette.error;
+}
+
+export component SectionTitle inherits VerticalLayout {
+    vertical-stretch: 0;
+    alignment: start;
+    in property <string> title;
+    in property <string> subtitle;
+    spacing: 6px;
+    MaterialText {
+        text: root.title;
+        font-size: 18px * MaterialConfig.font_scale;
+        font-weight: 600;
+        color: MaterialPalette.on_surface;
+        wrap: word-wrap;
+    }
+    if root.subtitle != "" : MaterialText {
+        text: root.subtitle;
+        style: MaterialTypography.body_small;
+        color: MaterialPalette.on_surface_variant;
+        wrap: word-wrap;
+    }
+}
+
+export component Panel inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    background: MaterialPalette.surface;
+    border-width: 1px;
+    border-color: MaterialPalette.outline_variant;
+    border-radius: 18px;
+    VerticalLayout {
+        alignment: start;
+        padding: 20px;
+        spacing: 16px;
+        if root.title != "" : SectionTitle {
+            title: root.title;
+            subtitle: root.subtitle;
+        }
+        @children
+    }
+}
+
+export component CodeBlock inherits Rectangle {
+    in property <string> text;
+    background: MaterialPalette.surface_container_low;
+    border-radius: 10px;
+    height: max(32px, code-text.preferred-height + 28px);
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        padding: 14px;
+        spacing: 0;
+        code-text := MaterialText {
+            text: root.text;
+            style: MaterialTypography.body_small;
+            color: MaterialPalette.on_surface_variant;
+            wrap: char-wrap;
+        }
+    }
+}
+
+export component MetricCard inherits Rectangle {
+    in property <string> title;
+    in property <string> value;
+    in property <string> detail;
+    background: MaterialPalette.surface_container_low;
+    border-radius: 16px;
+    min-height: 124px;
+    VerticalLayout {
+        padding: 18px;
+        spacing: 8px;
+        MaterialText {
+            text: root.title;
+            style: MaterialTypography.label_medium;
+            color: MaterialPalette.on_surface_variant;
+        }
+        MaterialText {
+            text: root.value;
+            font-size: 28px * MaterialConfig.font_scale;
+            font-weight: 600;
+            color: MaterialPalette.on_surface;
+        }
+        MaterialText {
+            text: root.detail;
+            style: MaterialTypography.body_small;
+            color: MaterialPalette.on_surface_variant;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component ChoiceChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected;
+    callback clicked();
+    height: 36px * MaterialConfig.font_scale;
+    vertical-stretch: 0;
+    horizontal-stretch: 0;
+    width: chip-label.preferred-width + 28px;
+    border-radius: 10px;
+    border-width: chip-focus.has-focus ? 2px : 1px;
+    border-color: chip-focus.has-focus ? MaterialPalette.secondary : root.selected ? MaterialPalette.primary.with_alpha(45%) : MaterialPalette.outline_variant;
+    background: root.selected ? MaterialPalette.primary_container : chip-touch.has-hover ? MaterialPalette.surface_container : MaterialPalette.surface;
+    chip-label := MaterialText {
+        x: 14px;
+        height: 100%;
+        width: parent.width - 28px;
+        text: root.label;
+        font-size: 13px * MaterialConfig.font_scale;
+        font-weight: root.selected ? 600 : 400;
+        color: root.selected ? MaterialPalette.on_primary_container : MaterialPalette.on_surface_variant;
+        vertical-alignment: center;
+    }
+    chip-focus := FocusScope {
+        accessible-role: button;
+        accessible-label: root.label;
+        accessible-action-default => { root.clicked(); }
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+        chip-touch := TouchArea {
+            clicked => { chip-focus.focus(); root.clicked(); }
+            mouse-cursor: pointer;
+        }
+    }
+}
+
+export component NavRow inherits Rectangle {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> selected;
+    in property <string> badge;
+    callback clicked();
+    height: 46px * MaterialConfig.font_scale;
+    vertical-stretch: 0;
+    border-radius: 12px;
+    border-width: nav-focus.has-focus ? 2px : 0px;
+    border-color: MaterialPalette.secondary;
+    background: root.selected ? MaterialPalette.secondary_container : nav-touch.has-hover ? MaterialPalette.surface_container : transparent;
+    Icon {
+        source: root.icon;
+        x: 14px;
+        y: (parent.height - self.height) / 2;
+        width: 20px;
+        height: 20px;
+        colorize: root.selected ? MaterialPalette.on_secondary_container : MaterialPalette.on_surface_variant;
+    }
+    MaterialText {
+        x: 46px;
+        width: parent.width - (root.badge == "" ? 60px : 88px);
+        height: 100%;
+        text: root.label;
+        font-size: 14px * MaterialConfig.font_scale;
+        font-weight: root.selected ? 600 : 400;
+        color: root.selected ? MaterialPalette.on_secondary_container : MaterialPalette.on_surface_variant;
+        vertical-alignment: center;
+    }
+    if root.badge != "" : MaterialText {
+        x: parent.width - 46px;
+        width: 30px;
+        height: 100%;
+        text: root.badge;
+        style: MaterialTypography.label_medium;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+        color: MaterialPalette.on_surface_variant;
+    }
+    nav-focus := FocusScope {
+        accessible-role: tab;
+        accessible-label: root.label;
+        accessible-item-selectable: true;
+        accessible-item-selected: root.selected;
+        accessible-action-default => { root.clicked(); }
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+        nav-touch := TouchArea {
+            clicked => { nav-focus.focus(); root.clicked(); }
+            mouse-cursor: pointer;
+        }
+    }
+}
+
+export component EmptyState inherits VerticalLayout {
+    alignment: center;
+    in property <string> title;
+    in property <string> detail;
+    in property <image> icon: AppIcons.activity;
+    padding: 28px;
+    spacing: 12px;
+    HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            width: 56px;
+            height: 56px;
+            border-radius: 18px;
+            background: MaterialPalette.primary_container;
+            Icon {
+                source: root.icon;
+                width: 25px;
+                height: 25px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                colorize: MaterialPalette.secondary;
+            }
+        }
+    }
+    MaterialText {
+        text: root.title;
+        font-size: 21px * MaterialConfig.font_scale;
+        font-weight: 600;
+        color: MaterialPalette.on_surface;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        alignment: center;
+        MaterialText {
+            max-width: 460px;
+            text: root.detail;
+            style: MaterialTypography.body_medium;
+            color: MaterialPalette.on_surface_variant;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component Divider inherits Rectangle {
+    height: 1px;
+    vertical-stretch: 0;
+    background: MaterialPalette.outline_variant;
+}
+
+export component IconBadge inherits Rectangle {
+    in property <image> icon;
+    in property <color> tint: MaterialPalette.primary_container;
+    in property <color> ink: MaterialPalette.secondary;
+    width: 40px;
+    height: 40px;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    border-radius: 12px;
+    background: root.tint;
+    Icon {
+        width: 20px;
+        height: 20px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        source: root.icon;
+        colorize: root.ink;
+    }
+}
+
+export component Notice inherits Rectangle {
+    in property <string> text;
+    in property <bool> error;
+    background: root.error ? MaterialPalette.error_container : MaterialPalette.primary_container;
+    border-radius: 12px;
+    VerticalLayout {
+        padding: 14px;
+        MaterialText {
+            text: root.text;
+            style: MaterialTypography.body_small;
+            color: root.error ? MaterialPalette.on_error_container : MaterialPalette.on_primary_container;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component SearchBox inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    callback edited(string);
+    callback accepted(string);
+    height: 44px * MaterialConfig.font_scale;
+    vertical-stretch: 0;
+    background: MaterialPalette.surface_container_low;
+    border-width: search-input.has-focus ? 2px : 1px;
+    border-color: search-input.has-focus ? MaterialPalette.secondary : MaterialPalette.outline_variant;
+    border-radius: 12px;
+    Icon {
+        x: 14px;
+        y: (parent.height - self.height) / 2;
+        width: 18px;
+        height: 18px;
+        source: AppIcons.search;
+        colorize: MaterialPalette.on_surface_variant;
+    }
+    if root.text == "" : MaterialText {
+        x: 42px;
+        width: parent.width - 58px;
+        height: 100%;
+        text: root.placeholder;
+        style: MaterialTypography.body_medium;
+        color: MaterialPalette.on_surface_variant;
+        vertical-alignment: center;
+    }
+    search-input := TextInput {
+        x: 42px;
+        width: parent.width - (root.text == "" ? 58px : 84px);
+        height: 100%;
+        text <=> root.text;
+        single-line: true;
+        font-size: 14px * MaterialConfig.font_scale;
+        color: MaterialPalette.on_surface;
+        vertical-alignment: center;
+        selection-background-color: MaterialPalette.primary.with_alpha(40%);
+        selection-foreground-color: MaterialPalette.on_surface;
+        accessible-label: root.placeholder;
+        edited => { root.edited(self.text); }
+        accepted => { root.accepted(self.text); }
+    }
+    if root.text != "" : IconButton {
+        x: parent.width - 40px;
+        y: (parent.height - self.height) / 2;
+        width: 36px;
+        height: 36px;
+        icon: AppIcons.close;
+        tooltip: AppData.labels.clear_filter;
+        clicked => { root.text = ""; root.edited(""); search-input.focus(); }
+    }
+}
+
+export component PageTabs inherits Rectangle {
+    in property <[string]> labels;
+    in property <int> selected;
+    callback activated(int);
+    height: 44px * MaterialConfig.font_scale;
+    vertical-stretch: 0;
+    clip: true;
+    Flickable {
+        width: 100%;
+        height: 100%;
+        content-width: max(self.width, tab-layout.preferred-width);
+        content-height: self.height;
+        tab-layout := HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            for label[index] in root.labels : Rectangle {
+                width: tab-label.preferred-width + 28px;
+                height: 40px * MaterialConfig.font_scale;
+                vertical-stretch: 0;
+                border-radius: 10px;
+                background: root.selected == index ? MaterialPalette.primary_container : tab-touch.has-hover ? MaterialPalette.surface_container_low : transparent;
+                border-width: tab-focus.has-focus ? 2px : 0px;
+                border-color: MaterialPalette.secondary;
+                tab-label := MaterialText {
+                    x: 14px;
+                    width: parent.width - 28px;
+                    height: 100%;
+                    text: label;
+                    font-size: 14px * MaterialConfig.font_scale;
+                    font-weight: root.selected == index ? 600 : 400;
+                    color: root.selected == index ? MaterialPalette.on_primary_container : MaterialPalette.on_surface_variant;
+                    vertical-alignment: center;
+                }
+                tab-focus := FocusScope {
+                    accessible-role: tab;
+                    accessible-label: label;
+                    accessible-item-selectable: true;
+                    accessible-item-selected: root.selected == index;
+                    accessible-action-default => { root.activated(index); }
+                    key-pressed(event) => {
+                        if event.text == " " || event.text == "\n" {
+                            root.activated(index);
+                            return accept;
+                        }
+                        return reject;
+                    }
+                    tab-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { tab-focus.focus(); root.activated(index); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component DataRow inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    VerticalLayout {
+        padding-top: 10px;
+        padding-bottom: 10px;
+        spacing: 5px;
+        MaterialText {
+            text: root.label;
+            style: MaterialTypography.body_small;
+            color: MaterialPalette.on_surface_variant;
+            wrap: word-wrap;
+        }
+        MaterialText {
+            text: root.value;
+            style: MaterialTypography.body_medium;
+            color: MaterialPalette.on_surface;
+            wrap: char-wrap;
+        }
+    }
+}
+
+export component SettingGroup inherits Rectangle {
+    in property <string> title;
+    in property <string> detail;
+    VerticalLayout {
+        spacing: 14px;
+        SectionTitle { title: root.title; subtitle: root.detail; }
+        @children
+    }
+}
+
+export component ToggleRow inherits Rectangle {
+    in property <string> title;
+    in property <string> detail;
+    in property <bool> checked;
+    callback toggled(bool);
+    HorizontalLayout {
+        spacing: 18px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 5px;
+            alignment: center;
+            MaterialText {
+                text: root.title;
+                style: MaterialTypography.body_medium;
+                color: MaterialPalette.on_surface;
+                wrap: word-wrap;
+            }
+            if root.detail != "" : MaterialText {
+                text: root.detail;
+                style: MaterialTypography.body_small;
+                color: MaterialPalette.on_surface_variant;
+                wrap: word-wrap;
+            }
+        }
+        Switch {
+            checked: root.checked;
+            checked_state_changed(value) => { root.toggled(value); }
+        }
+    }
+}

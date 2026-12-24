@@ -1,0 +1,104 @@
+import { MaterialPalette, MaterialTypography, MaterialText, MaterialConfig, Icon, Slider } from "@material";
+import { AppData, Logic } from "../../state.slint";
+import { AppIcons } from "../../icons.slint";
+import { Panel, SettingGroup, ToggleRow, ChoiceChip, Divider } from "../../components.slint";
+
+component ThemePreview inherits Rectangle {
+    in property <string> value;
+    in property <string> label;
+    in property <image> icon;
+    property <bool> selected: AppData.theme == root.value;
+    height: 140px * MaterialConfig.font_scale;
+    border-radius: 14px;
+    background: MaterialPalette.surface;
+    border-width: root.selected || theme-focus.has-focus ? 2px : 1px;
+    border-color: root.selected || theme-focus.has-focus ? MaterialPalette.secondary : MaterialPalette.outline_variant;
+    Rectangle {
+        x: 10px; y: 10px; width: parent.width - 20px; height: 82px;
+        border-radius: 8px; clip: true;
+        background: root.value == "dark" ? #182420 : #F7FAF8;
+        Rectangle { width: 25%; height: 100%; background: root.value == "dark" ? #101917 : #E9F0EC; }
+        Rectangle { x: parent.width * 0.32; y: 18px; width: parent.width * 0.5; height: 5px; border-radius: 2px; background: root.value == "dark" ? #B8C9C0 : #879A91; }
+        Rectangle { x: parent.width * 0.32; y: 31px; width: parent.width * 0.34; height: 4px; border-radius: 2px; background: root.value == "dark" ? #50675B : #D4E0D9; }
+        Rectangle { x: parent.width * 0.32; y: 48px; width: parent.width * 0.48; height: 20px; border-radius: 5px; background: root.value == "dark" ? #24483A : #D5EDE8; }
+        if root.value == "system" : Rectangle {
+            x: parent.width * 0.55; width: parent.width * 0.45; height: 100%; background: #182420;
+            Rectangle { x: 7px; y: 18px; width: parent.width * 0.6; height: 5px; border-radius: 2px; background: #B8C9C0; }
+            Rectangle { x: 7px; y: 48px; width: parent.width * 0.65; height: 20px; border-radius: 5px; background: #24483A; }
+        }
+    }
+    if root.width >= 140px : Icon {
+        x: 12px;
+        y: 106px;
+        width: 16px;
+        height: 16px;
+        source: root.icon;
+        colorize: MaterialPalette.on_surface_variant;
+    }
+    MaterialText {
+        x: root.width < 140px ? 8px : 36px;
+        y: 98px;
+        height: parent.height - 98px;
+        width: parent.width - (root.width < 140px ? 16px : 44px);
+        text: root.label;
+        font-size: 13px * MaterialConfig.font_scale;
+        font-weight: root.selected ? 600 : 400;
+        color: MaterialPalette.on_surface;
+        horizontal-alignment: root.width < 140px ? center : left;
+        vertical-alignment: center;
+        wrap: word-wrap;
+    }
+    theme-focus := FocusScope {
+        accessible-role: button; accessible-label: root.label;
+        accessible-action-default => { Logic.set-theme(root.value); }
+        key-pressed(event) => { if event.text == " " || event.text == "\n" { Logic.set-theme(root.value); return accept; } return reject; }
+        TouchArea { mouse-cursor: pointer; clicked => { theme-focus.focus(); Logic.set-theme(root.value); } }
+    }
+}
+
+export component AppearanceSettings inherits VerticalLayout {
+    spacing: 24px;
+    SettingGroup {
+        title: AppData.labels.appearance_theme;
+        detail: AppData.labels.appearance_theme_detail;
+        HorizontalLayout {
+            spacing: 10px;
+            ThemePreview { horizontal-stretch: 1; value: "light"; label: AppData.labels.theme_light; icon: AppIcons.sun; }
+            ThemePreview { horizontal-stretch: 1; value: "dark"; label: AppData.labels.theme_dark; icon: AppIcons.moon; }
+            ThemePreview { horizontal-stretch: 1; value: "system"; label: AppData.labels.theme_system; icon: AppIcons.monitor; }
+        }
+    }
+    Divider {}
+    SettingGroup {
+        title: AppData.labels.language;
+        detail: AppData.labels.appearance_language_detail;
+        HorizontalLayout {
+            alignment: start; spacing: 8px;
+            ChoiceChip { label: "简体中文"; selected: AppData.language == "zh"; clicked => { Logic.set-language("zh"); } }
+            ChoiceChip { label: "English"; selected: AppData.language == "en"; clicked => { Logic.set-language("en"); } }
+        }
+    }
+    Divider {}
+    SettingGroup {
+        title: AppData.labels.font_scale_label;
+        detail: AppData.labels.appearance_type_detail;
+        HorizontalLayout {
+            spacing: 16px;
+            MaterialText { text: "Aa"; font-size: 14px; color: MaterialPalette.on_surface_variant; vertical-alignment: center; }
+            Slider { horizontal-stretch: 1; minimum: 0.8; maximum: 1.5; value <=> AppData.font_scale; value_changed(value) => { Logic.set-font-scale(value); } }
+            MaterialText { text: "\{round(AppData.font_scale * 100)}%"; width: 52px; style: MaterialTypography.label_large; color: MaterialPalette.on_surface; vertical-alignment: center; }
+        }
+    }
+    Divider {}
+    SettingGroup {
+        title: AppData.labels.surface;
+        detail: AppData.labels.appearance_surface_detail;
+        HorizontalLayout {
+            alignment: start; spacing: 8px;
+            ChoiceChip { label: AppData.labels.surface_opaque; selected: AppData.surface == "opaque"; clicked => { Logic.set-effect("off"); } }
+            ChoiceChip { label: AppData.labels.surface_translucent; selected: AppData.surface == "translucent"; clicked => { Logic.set-effect("translucent"); } }
+        }
+    }
+    Divider {}
+    ToggleRow { title: AppData.labels.auto_refresh; detail: AppData.labels.auto_refresh_detail; checked: AppData.auto_refresh; toggled(value) => { Logic.set-auto-refresh(value); } }
+}

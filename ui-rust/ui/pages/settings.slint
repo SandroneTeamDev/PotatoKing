@@ -1,0 +1,49 @@
+import { MaterialPalette, MaterialTypography, MaterialText, MaterialConfig, ScrollView } from "@material";
+import { AppData, Logic } from "../state.slint";
+import { AppIcons } from "../icons.slint";
+import { NavRow, PageTabs, Divider, SectionTitle } from "../components.slint";
+import { AppearanceSettings } from "settings/appearance.slint";
+import { ModelSettings } from "settings/models.slint";
+import { CatalogSettings } from "settings/catalog.slint";
+import { RuntimeSettings } from "settings/runtime.slint";
+import { DataSettings } from "settings/data.slint";
+import { AboutSettings } from "settings/about.slint";
+
+export component SettingsPage inherits Rectangle {
+    property <bool> narrow: root.width < 760px || MaterialConfig.font_scale > 1.2;
+    property <[string]> section-labels: [AppData.labels.appearance, AppData.labels.models, AppData.labels.catalog, AppData.labels.settings_runtime, AppData.labels.settings_data, AppData.labels.about];
+    VerticalLayout {
+        padding: root.narrow ? 18px : 28px;
+        spacing: 20px;
+        if root.narrow : PageTabs { labels: root.section-labels; selected: AppData.settings_section; activated(index) => { Logic.select-settings(index); } }
+        HorizontalLayout {
+            spacing: 26px;
+            if !root.narrow : Rectangle {
+                width: 168px;
+                VerticalLayout {
+                    alignment: start; spacing: 6px;
+                    for label[index] in root.section-labels : NavRow {
+                        label: label;
+                        selected: AppData.settings_section == index;
+                        icon: index == 0 ? AppIcons.palette : index == 1 ? AppIcons.server : index == 2 ? AppIcons.catalog : index == 3 ? AppIcons.heartbeat : index == 4 ? AppIcons.database : AppIcons.info;
+                        clicked => { Logic.select-settings(index); }
+                    }
+                }
+            }
+            ScrollView {
+                horizontal-stretch: 1;
+                horizontal-scrollbar-policy: always-off;
+                VerticalLayout {
+                    width: 100%; padding-right: 8px; padding-bottom: 20px; alignment: start; spacing: 24px;
+                    SectionTitle { title: root.section-labels[AppData.settings_section]; subtitle: AppData.settings_section == 0 ? AppData.labels.appearance_sub : AppData.settings_section == 1 ? AppData.labels.models_sub : AppData.settings_section == 2 ? AppData.labels.catalog_sub : AppData.settings_section == 3 ? AppData.labels.local_runtime_sub : AppData.settings_section == 4 ? AppData.labels.data_diag_sub : ""; }
+                    if AppData.settings_section == 0 : AppearanceSettings {}
+                    if AppData.settings_section == 1 : ModelSettings {}
+                    if AppData.settings_section == 2 : CatalogSettings {}
+                    if AppData.settings_section == 3 : RuntimeSettings {}
+                    if AppData.settings_section == 4 : DataSettings {}
+                    if AppData.settings_section == 5 : AboutSettings {}
+                }
+            }
+        }
+    }
+}

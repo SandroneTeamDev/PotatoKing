@@ -1,0 +1,320 @@
+import { MaterialPalette, MaterialTypography, MaterialText, MaterialConfig, ScrollView, Icon, IconButton, ListTile } from "@material";
+import { AppData, Logic, MetricItem } from "../state.slint";
+import { AppIcons } from "../icons.slint";
+import { Panel, SectionTitle, MetricCard, PageTabs, ChoiceChip, ActionButton, LinkButton, EmptyState, Notice, Divider, CodeBlock, SearchBox, IconBadge } from "../components.slint";
+
+component TrendPanel inherits Panel {
+    title: AppData.labels.trend;
+    subtitle: AppData.labels.trend_sub;
+    FlexboxLayout {
+        spacing: 16px;
+        for label[index] in [AppData.labels.legend_input, AppData.labels.legend_output, AppData.labels.legend_cache] : HorizontalLayout {
+            spacing: 6px;
+            Rectangle { width: 8px; height: 8px; vertical-stretch: 0; border-radius: 3px; background: index == 0 ? MaterialPalette.primary : index == 1 ? MaterialPalette.tertiary : MaterialPalette.secondary; }
+            MaterialText { text: label; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; }
+        }
+    }
+    if AppData.bars.length == 0 : MaterialText { text: AppData.labels.no_chart_data; style: MaterialTypography.body_medium; color: MaterialPalette.on_surface_variant; }
+    if AppData.bars.length > 0 : Rectangle {
+        height: 210px;
+        Rectangle {
+            x: 44px; width: parent.width - 44px; height: 100%;
+            for row in [0, 1, 2, 3, 4] : Rectangle { y: parent.height * row / 4; width: 100%; height: 1px; background: MaterialPalette.outline_variant; }
+        }
+        MaterialText { y: 0px; width: 38px; text: AppData.chart_peak; style: MaterialTypography.label_small; color: MaterialPalette.on_surface_variant; }
+        MaterialText { y: parent.height / 2 - 8px; width: 38px; text: AppData.chart_middle; style: MaterialTypography.label_small; color: MaterialPalette.on_surface_variant; }
+        MaterialText { y: parent.height - 16px; width: 38px; text: "0"; style: MaterialTypography.label_small; color: MaterialPalette.on_surface_variant; }
+        HorizontalLayout {
+            x: 48px; width: parent.width - 52px; height: 100%; spacing: 6px;
+            for bar in AppData.bars : Rectangle {
+                horizontal-stretch: 1;
+                Rectangle {
+                    width: min(parent.width, 36px);
+                    x: (parent.width - self.width) / 2;
+                    height: parent.height * (bar.input + bar.output + bar.cache);
+                    y: parent.height - self.height;
+                    border-radius: 4px;
+                    clip: true;
+                    property <float> total: max(bar.input + bar.output + bar.cache, 0.001);
+                    Rectangle { y: parent.height - self.height; height: parent.height * bar.input / parent.total; width: 100%; background: MaterialPalette.primary; }
+                    Rectangle { y: parent.height * bar.cache / parent.total; height: parent.height * bar.output / parent.total; width: 100%; background: MaterialPalette.tertiary; }
+                    Rectangle { height: parent.height * bar.cache / parent.total; width: 100%; background: MaterialPalette.secondary; }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        MaterialText { text: AppData.chart_start; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; }
+        Rectangle { horizontal-stretch: 1; }
+        MaterialText { text: AppData.chart_end; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; }
+    }
+}
+
+component CompositionPanel inherits Panel {
+    title: AppData.labels.composition;
+    subtitle: AppData.labels.composition_sub;
+    Rectangle {
+        height: 14px; border-radius: 7px; clip: true;
+        background: MaterialPalette.surface_container;
+        for item in AppData.composition : Rectangle {
+            x: parent.width * item.offset; width: parent.width * item.share; height: 100%;
+            background: item.tone == 0 ? MaterialPalette.primary : item.tone == 1 ? MaterialPalette.tertiary : item.tone == 2 ? MaterialPalette.secondary : MaterialPalette.outline;
+        }
+    }
+    for item in AppData.composition : HorizontalLayout {
+        spacing: 10px;
+        Rectangle { width: 8px; height: 8px; vertical-stretch: 0; border-radius: 3px; background: item.tone == 0 ? MaterialPalette.primary : item.tone == 1 ? MaterialPalette.tertiary : item.tone == 2 ? MaterialPalette.secondary : MaterialPalette.outline; }
+        MaterialText { text: item.label; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; horizontal-stretch: 1; }
+        MaterialText { text: item.amount; style: MaterialTypography.label_large; color: MaterialPalette.on_surface; }
+        MaterialText { width: 48px; text: item.share_text; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; horizontal-alignment: right; }
+    }
+}
+
+component CostsPanel inherits Panel {
+    title: AppData.labels.cost_breakdown;
+    subtitle: AppData.labels.cost_breakdown_sub;
+    for row in AppData.cost_rows : HorizontalLayout {
+        spacing: 14px;
+        MaterialText { text: row.key; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; horizontal-stretch: 1; }
+        MaterialText { text: row.value; style: MaterialTypography.label_large; color: MaterialPalette.on_surface; }
+    }
+}
+
+component Overview inherits VerticalLayout {
+    in property <bool> narrow;
+    spacing: 18px;
+    FlexboxLayout {
+        vertical-stretch: 0;
+        spacing: 12px;
+        for index in [0, 1, 2, 3] : Rectangle {
+            property <MetricItem> metric: AppData.metrics[index];
+            width: (root.width - (root.narrow ? 12px : 36px)) / (root.narrow ? 2 : 4);
+            height: (root.narrow ? 164px : 140px) * MaterialConfig.font_scale;
+            MetricCard { width: 100%; height: 100%; title: metric.title; value: metric.value; detail: metric.detail; }
+        }
+    }
+    TrendPanel {}
+    if !root.narrow : HorizontalLayout { spacing: 18px; CompositionPanel {} CostsPanel {} }
+    if root.narrow : CompositionPanel {}
+    if root.narrow : CostsPanel {}
+    Panel {
+        title: AppData.labels.usage_quality;
+        FlexboxLayout {
+            spacing: 16px;
+            for index in [4, 5, 6, 7] : Rectangle {
+                property <MetricItem> metric: AppData.metrics[index];
+                width: (parent.width - (root.narrow ? 16px : 48px)) / (root.narrow ? 2 : 4);
+                height: 110px * MaterialConfig.font_scale;
+                VerticalLayout {
+                    alignment: start; spacing: 8px;
+                    MaterialText { text: metric.title; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; }
+                    MaterialText { text: metric.value; font-size: 23px * MaterialConfig.font_scale; font-weight: 600; color: MaterialPalette.on_surface; }
+                    MaterialText { text: metric.detail; style: MaterialTypography.label_small; color: MaterialPalette.on_surface_variant; wrap: word-wrap; }
+                }
+            }
+        }
+    }
+    Panel {
+        title: AppData.labels.activity;
+        subtitle: AppData.labels.activity_sub;
+        Rectangle {
+            height: 148px;
+            Flickable {
+                width: 100%; height: 100%; content-width: max(self.width, ceil(AppData.heat.length / 7) * 21px); content-height: self.height;
+                for cell[index] in AppData.heat : Rectangle {
+                    x: floor(index / 7) * 21px; y: Math.mod(index, 7) * 21px;
+                    width: 17px; height: 17px; border-radius: 4px;
+                    background: cell.level == 0 ? MaterialPalette.surface_container : MaterialPalette.primary.with_alpha(20% + 18% * cell.level);
+                    accessible-role: text; accessible-label: cell.tip;
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: end; spacing: 6px;
+            MaterialText { text: AppData.labels.usage_less; style: MaterialTypography.label_small; color: MaterialPalette.on_surface_variant; }
+            for level in [0, 1, 2, 3, 4] : Rectangle { width: 12px; height: 12px; border-radius: 3px; vertical-stretch: 0; background: level == 0 ? MaterialPalette.surface_container : MaterialPalette.primary.with_alpha(20% + 18% * level); }
+            MaterialText { text: AppData.labels.usage_more; style: MaterialTypography.label_small; color: MaterialPalette.on_surface_variant; }
+        }
+    }
+}
+
+component Breakdown inherits VerticalLayout {
+    in property <bool> narrow;
+    spacing: 18px;
+                Panel {
+                    title: AppData.labels.by_model;
+                    subtitle: AppData.labels.by_model_sub;
+                    if !root.narrow : HorizontalLayout {
+                        spacing: 12px;
+                        MaterialText { text: AppData.labels.table_model; style: MaterialTypography.label_medium; color: MaterialPalette.on_surface_variant; horizontal-stretch: 3; }
+                        MaterialText { text: AppData.labels.table_provider; style: MaterialTypography.label_medium; color: MaterialPalette.on_surface_variant; horizontal-stretch: 2; }
+                        MaterialText { text: AppData.labels.table_calls; style: MaterialTypography.label_medium; color: MaterialPalette.on_surface_variant; width: 52px; }
+                        MaterialText { text: AppData.labels.table_tokens; style: MaterialTypography.label_medium; color: MaterialPalette.on_surface_variant; width: 74px; }
+                        MaterialText { text: AppData.labels.table_cost; style: MaterialTypography.label_medium; color: MaterialPalette.on_surface_variant; width: 82px; horizontal-alignment: right; }
+                    }
+                    if AppData.model_rows.length == 0 : MaterialText { text: AppData.labels.no_models; color: MaterialPalette.on_surface_variant; wrap: word-wrap; }
+                    for row in AppData.model_rows : VerticalLayout {
+                        spacing: 10px;
+                        if root.narrow : VerticalLayout {
+                            spacing: 6px;
+                            MaterialText { text: row.model; style: MaterialTypography.label_large; color: MaterialPalette.on_surface; wrap: word-wrap; }
+                            MaterialText { text: row.provider; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; }
+                            HorizontalLayout {
+                                spacing: 12px;
+                                MaterialText { text: "\{row.calls} \{AppData.labels.table_calls}"; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; }
+                                MaterialText { text: "\{row.tokens} \{AppData.labels.table_tokens}"; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; }
+                                Rectangle { horizontal-stretch: 1; }
+                                MaterialText { text: row.cost; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; }
+                            }
+                        }
+                        if !root.narrow : HorizontalLayout {
+                            spacing: 12px;
+                            MaterialText { text: row.model; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; horizontal-stretch: 3; }
+                            MaterialText { text: row.provider; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; horizontal-stretch: 2; }
+                            MaterialText { text: row.calls; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; width: 52px; }
+                            MaterialText { text: row.tokens; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; width: 74px; }
+                            MaterialText { text: row.cost; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; width: 82px; horizontal-alignment: right; }
+                        }
+                        Rectangle {
+                            height: 5px;
+                            border-radius: 3px;
+                            background: MaterialPalette.surface_container;
+                            Rectangle { width: parent.width * row.share; height: 100%; border-radius: 3px; background: MaterialPalette.primary; }
+                        }
+                    }
+                }
+
+                Panel {
+                    title: AppData.labels.by_role;
+                    subtitle: AppData.labels.by_role_sub;
+                    for row in AppData.role_rows : VerticalLayout {
+                        spacing: 10px;
+                        HorizontalLayout {
+                            spacing: 12px;
+                            MaterialText { text: row.role; style: MaterialTypography.label_large; color: MaterialPalette.on_surface; horizontal-stretch: 1; }
+                            MaterialText { text: row.tokens; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; }
+                            MaterialText { text: row.cost; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; }
+                        }
+                        Rectangle {
+                            height: 5px;
+                            border-radius: 3px;
+                            background: MaterialPalette.surface_container;
+                            Rectangle { width: parent.width * row.share; height: 100%; border-radius: 3px; background: MaterialPalette.tertiary; }
+                        }
+                    }
+                }
+
+                Panel {
+                    title: AppData.labels.tool_usage;
+                    if !root.narrow : HorizontalLayout {
+                        spacing: 12px;
+                        MaterialText { text: AppData.labels.table_tool; style: MaterialTypography.label_medium; color: MaterialPalette.on_surface_variant; horizontal-stretch: 1; }
+                        MaterialText { text: AppData.labels.table_calls; style: MaterialTypography.label_medium; color: MaterialPalette.on_surface_variant; width: 60px; }
+                        MaterialText { text: AppData.labels.table_failed; style: MaterialTypography.label_medium; color: MaterialPalette.on_surface_variant; width: 60px; }
+                        MaterialText { text: AppData.labels.table_avg; style: MaterialTypography.label_medium; color: MaterialPalette.on_surface_variant; width: 72px; horizontal-alignment: right; }
+                    }
+                    if AppData.tool_rows.length == 0 : MaterialText { text: AppData.labels.no_tools; color: MaterialPalette.on_surface_variant; wrap: word-wrap; }
+                    for row in AppData.tool_rows : VerticalLayout {
+                        spacing: 8px;
+                        if root.narrow : VerticalLayout {
+                            spacing: 8px;
+                            MaterialText { text: row.tool; style: MaterialTypography.label_large; color: MaterialPalette.on_surface; wrap: word-wrap; }
+                            MaterialText { text: "\{AppData.labels.table_calls} \{row.calls}    \{AppData.labels.table_failed} \{row.failures}    \{row.avg}"; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; wrap: word-wrap; }
+                        }
+                        if !root.narrow : HorizontalLayout {
+                            spacing: 12px;
+                            MaterialText { text: row.tool; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; horizontal-stretch: 1; }
+                            MaterialText { text: row.calls; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; width: 60px; }
+                            MaterialText { text: row.failures; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; width: 60px; }
+                            MaterialText { text: row.avg; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; width: 72px; horizontal-alignment: right; }
+                        }
+                        Rectangle { height: 1px; background: MaterialPalette.outline_variant; }
+                    }
+                }
+
+                Panel {
+                    title: AppData.labels.failures;
+                    if AppData.error_rows.length == 0 : MaterialText { text: AppData.labels.no_failures; color: MaterialPalette.secondary; wrap: word-wrap; }
+                    for row in AppData.error_rows : HorizontalLayout {
+                        spacing: 8px;
+                        MaterialText { text: row.category; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; horizontal-stretch: 1; }
+                        MaterialText { text: row.requests; style: MaterialTypography.body_small; color: MaterialPalette.on_surface; }
+                    }
+                }
+
+}
+component Sessions inherits VerticalLayout {
+    spacing: 16px;
+    SearchBox {
+        placeholder: AppData.labels.session_filter_hint;
+        text <=> AppData.session_filter_text;
+        edited(text) => { Logic.set-session-filter(text); }
+    }
+    if AppData.session_rows.length == 0 : EmptyState { title: AppData.labels.no_sessions; detail: AppData.labels.session_hint; icon: AppIcons.session; }
+    for row in AppData.session_rows : Panel {
+        HorizontalLayout {
+            spacing: 14px;
+            IconBadge { icon: AppIcons.session; }
+            VerticalLayout {
+                spacing: 6px;
+                MaterialText { text: row.title; style: MaterialTypography.title_small; color: MaterialPalette.on_surface; wrap: word-wrap; }
+                MaterialText { text: row.support; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; wrap: word-wrap; }
+            }
+        }
+        HorizontalLayout { alignment: start; LinkButton { text: AppData.labels.session_details; clicked => { Logic.inspect-session(row.id); } } }
+    }
+    if AppData.session_detail_text != "" : Panel { title: AppData.labels.session_details; CodeBlock { text: AppData.session_detail_text; } }
+}
+
+export component UsagePage inherits Rectangle {
+    property <bool> narrow: root.width < 760px || MaterialConfig.font_scale > 1.2;
+    property <length> page-padding: root.narrow ? 18px : 28px;
+    VerticalLayout {
+        padding: root.page-padding;
+        spacing: 14px;
+        PageTabs {
+            labels: [AppData.labels.overview, AppData.labels.breakdown, AppData.labels.sessions];
+            selected: AppData.usage_section;
+            activated(index) => { Logic.select-usage-section(index); }
+        }
+        FlexboxLayout {
+            spacing: 8px;
+            vertical-stretch: 0;
+            for item in [{value: "today", label: AppData.labels.range_today}, {value: "7d", label: AppData.labels.range_7d}, {value: "30d", label: AppData.labels.range_30d}, {value: "all", label: AppData.labels.range_all}] : ChoiceChip {
+                label: item.label; selected: AppData.usage_range == item.value; clicked => { Logic.set-usage-range(item.value); }
+            }
+            IconButton { icon: AppIcons.refresh; tooltip: AppData.labels.refresh; enabled: AppData.connected && !AppData.usage_loading; clicked => { Logic.refresh-usage(); } }
+            if !root.narrow : LinkButton { text: "CSV"; icon: AppIcons.download; enabled: AppData.connected; clicked => { Logic.export-usage("csv"); } }
+            if !root.narrow : LinkButton { text: "JSON"; enabled: AppData.connected; clicked => { Logic.export-usage("json"); } }
+        }
+        if AppData.export_notice != "" : Notice { text: AppData.export_notice; }
+        if AppData.usage_error != "" : Notice { text: AppData.usage_error; error: true; }
+        if AppData.usage_loading : MaterialText { text: AppData.labels.usage_loading; style: MaterialTypography.body_small; color: MaterialPalette.secondary; }
+        if !AppData.usage_loaded && !AppData.usage_loading : EmptyState {
+            vertical-stretch: 1; icon: AppIcons.usage; title: AppData.usage_error != "" ? AppData.labels.usage_unavailable : AppData.labels.usage_idle; detail: AppData.labels.usage_idle_detail;
+        }
+        if !AppData.usage_loaded && AppData.usage_loading : EmptyState { vertical-stretch: 1; icon: AppIcons.usage; title: AppData.labels.usage_loading; detail: AppData.labels.usage_loading_detail; }
+        if AppData.usage_loaded && AppData.usage_empty : EmptyState { vertical-stretch: 1; icon: AppIcons.usage; title: AppData.labels.usage_empty_title; detail: AppData.labels.usage_empty_detail; }
+        if AppData.usage_loaded && !AppData.usage_empty : ScrollView {
+            vertical-stretch: 1;
+            horizontal-scrollbar-policy: always-off;
+            VerticalLayout {
+                width: 100%; padding-right: 6px; alignment: start; spacing: 18px;
+                if AppData.usage_section == 0 : FlexboxLayout {
+                    spacing: 8px;
+                    for item in [{value: "hour", label: AppData.labels.granularity_hour}, {value: "day", label: AppData.labels.granularity_day}, {value: "week", label: AppData.labels.granularity_week}] : ChoiceChip {
+                        label: item.label; selected: AppData.usage_granularity == item.value; clicked => { Logic.set-granularity(item.value); }
+                    }
+                }
+                if AppData.usage_section == 0 : Overview { narrow: root.narrow; }
+                if AppData.usage_section == 1 : Breakdown { narrow: root.narrow; }
+                if AppData.usage_section == 2 : Sessions {}
+                if root.narrow : HorizontalLayout {
+                    alignment: start; spacing: 10px;
+                    LinkButton { text: "CSV"; icon: AppIcons.download; enabled: AppData.connected; clicked => { Logic.export-usage("csv"); } }
+                    LinkButton { text: "JSON"; enabled: AppData.connected; clicked => { Logic.export-usage("json"); } }
+                }
+            }
+        }
+    }
+}

@@ -109,19 +109,24 @@ pub fn format_duration(ms: i64) -> String {
 }
 
 pub fn format_relative(timestamp: i64, now: i64) -> String {
+    format_relative_for(Language::English, timestamp, now)
+}
+
+pub fn format_relative_for(language: Language, timestamp: i64, now: i64) -> String {
     if timestamp <= 0 {
         return "—".to_string();
     }
     let delta = ((now - timestamp).max(0) / 1000) as u64;
-    if delta < 60 {
-        format!("{delta}s ago")
+    let (amount, chinese, english) = if delta < 60 {
+        (delta, "秒前", "s ago")
     } else if delta < 3600 {
-        format!("{}m ago", delta / 60)
+        (delta / 60, "分钟前", "m ago")
     } else if delta < 86400 {
-        format!("{}h ago", delta / 3600)
+        (delta / 3600, "小时前", "h ago")
     } else {
-        format!("{}d ago", delta / 86400)
-    }
+        (delta / 86400, "天前", "d ago")
+    };
+    format!("{amount}{}", tr(language, chinese, english))
 }
 
 pub fn now_ms() -> i64 {

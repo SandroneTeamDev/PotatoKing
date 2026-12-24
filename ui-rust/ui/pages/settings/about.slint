@@ -1,0 +1,36 @@
+import { MaterialPalette, MaterialTypography, MaterialText, MaterialConfig } from "@material";
+import { AppData } from "../../state.slint";
+import { SectionTitle, Divider, DataRow, Pill } from "../../components.slint";
+
+export component AboutSettings inherits VerticalLayout {
+    spacing: 22px;
+    HorizontalLayout {
+        spacing: 18px;
+        Rectangle {
+            width: 64px; height: 64px; border-radius: 19px; clip: true;
+            Image { width: 100%; height: 100%; source: @image-url("../../../assets/logo.png"); image-fit: cover; }
+        }
+        VerticalLayout {
+            alignment: center; spacing: 6px;
+            MaterialText { text: "PotatoKing"; font-size: 26px * MaterialConfig.font_scale; font-weight: 600; color: MaterialPalette.on_surface; }
+            MaterialText { text: AppData.version; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; }
+        }
+    }
+    MaterialText { text: AppData.labels.about_intro; style: MaterialTypography.body_large; color: MaterialPalette.on_surface_variant; wrap: word-wrap; }
+    Divider {}
+    SectionTitle { title: AppData.labels.about_stack; }
+    DataRow { label: AppData.labels.interface_label; value: "Rust / Slint / Material 3"; }
+    DataRow { label: AppData.labels.engine_label; value: "Rust / Tokio / Hyper"; }
+    DataRow { label: AppData.labels.about_font; value: "Noto Sans CJK SC / SIL Open Font License 1.1"; }
+    Divider {}
+    SectionTitle { title: AppData.labels.about_storage; subtitle: AppData.labels.about_storage_detail; }
+    DataRow { label: AppData.labels.data_location; value: AppData.data_dir; }
+    Divider {}
+    SectionTitle { title: AppData.labels.about_gateway; subtitle: AppData.labels.about_gateway_detail; }
+    DataRow { label: "RouterX-Zero"; value: "http://127.0.0.1:3435/v1"; }
+    Divider {}
+    SectionTitle { title: AppData.labels.about_license; }
+    DataRow { label: "PotatoKing"; value: "AGPL-3.0"; }
+    DataRow { label: "Slint"; value: "GPL-3.0"; }
+    DataRow { label: "Material 3 components"; value: "MIT"; }
+}

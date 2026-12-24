@@ -1,0 +1,33 @@
+import { MaterialPalette, MaterialTypography, MaterialText, MaterialConfig } from "@material";
+import { AppData, Logic } from "../../state.slint";
+import { AppIcons } from "../../icons.slint";
+import { Panel, SearchBox, PrimaryButton, ToggleRow, EmptyState, Divider, Pill, LinkButton, CodeBlock, Notice } from "../../components.slint";
+
+export component CatalogSettings inherits VerticalLayout {
+    spacing: 20px;
+    MaterialText { text: AppData.labels.catalog_source; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; wrap: word-wrap; }
+    SearchBox {
+        placeholder: AppData.labels.catalog_search_hint;
+        text <=> AppData.catalog_query;
+        accepted(text) => { if AppData.connected && !AppData.catalog_busy { Logic.search-catalog(text, AppData.catalog_reasoning); } }
+    }
+    ToggleRow { title: AppData.labels.reasoning_only; checked: AppData.catalog_reasoning; toggled(value) => { AppData.catalog_reasoning = value; } }
+    HorizontalLayout {
+        alignment: start;
+        PrimaryButton { text: AppData.labels.search; icon: AppIcons.search; enabled: AppData.connected && !AppData.catalog_busy; clicked => { Logic.search-catalog(AppData.catalog_query, AppData.catalog_reasoning); } }
+    }
+    if AppData.catalog_busy : Notice { text: AppData.labels.submitting; }
+    if AppData.catalog.length == 0 && !AppData.catalog_busy : EmptyState { title: AppData.labels.catalog_empty; detail: AppData.labels.catalog_empty_detail; icon: AppIcons.catalog; }
+    for hit in AppData.catalog : Panel {
+        MaterialText { text: hit.model; style: MaterialTypography.title_medium; color: MaterialPalette.on_surface; wrap: word-wrap; }
+        FlexboxLayout {
+            spacing: 8px;
+            Pill { text: hit.provider_name; }
+            if hit.context != "" : Pill { text: hit.context; }
+            if hit.reasoning : Pill { text: AppData.labels.reasoning_label; tint: MaterialPalette.primary_container; ink: MaterialPalette.on_primary_container; }
+        }
+        HorizontalLayout { alignment: start; LinkButton { text: AppData.labels.catalog_details; clicked => { Logic.inspect-model(hit.provider, hit.model); } } }
+    }
+    if AppData.capabilities_text != "" : Panel { title: AppData.labels.catalog_details; CodeBlock { text: AppData.capabilities_text; } }
+    if AppData.catalog_status_text != "" : MaterialText { text: AppData.catalog_status_text; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; wrap: char-wrap; }
+}

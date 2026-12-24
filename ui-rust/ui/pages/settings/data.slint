@@ -1,0 +1,45 @@
+import { MaterialPalette, MaterialTypography, MaterialText, MaterialConfig, TextField } from "@material";
+import { AppData, Logic } from "../../state.slint";
+import { AppIcons } from "../../icons.slint";
+import { Panel, SectionTitle, Divider, ActionButton, PrimaryButton, LinkButton, EmptyState, CodeBlock, Notice, DataRow } from "../../components.slint";
+
+export component DataSettings inherits VerticalLayout {
+    property <bool> confirm-cleanup;
+    property <bool> diagnostics;
+    spacing: 22px;
+    SectionTitle { title: AppData.labels.memory_label; subtitle: AppData.labels.memory_intro; }
+    TextField {
+        label: AppData.labels.memory_path_hint;
+        text <=> AppData.memory_path;
+        accepted(text) => { if AppData.connected && text != "" { Logic.read-memory(text); } }
+    }
+    HorizontalLayout { alignment: start; ActionButton { text: AppData.labels.read; icon: AppIcons.file; enabled: AppData.connected && AppData.memory_path != ""; clicked => { Logic.read-memory(AppData.memory_path); } } }
+    if AppData.memory_content == "" : EmptyState { title: AppData.labels.memory_empty; detail: AppData.labels.memory_empty_detail; icon: AppIcons.file; }
+    if AppData.memory_content != "" : CodeBlock { text: AppData.memory_content; }
+    Divider {}
+    SectionTitle { title: AppData.labels.ledger_maintenance; subtitle: AppData.labels.cleanup_detail; }
+    TextField { label: AppData.labels.days_to_keep; text <=> AppData.cleanup_days; input-type: InputType.number; }
+    FlexboxLayout {
+        spacing: 10px;
+        ActionButton { text: AppData.labels.clean_usage; enabled: AppData.connected; clicked => { root.confirm-cleanup = true; } }
+        LinkButton { text: AppData.labels.refresh_catalog; enabled: AppData.connected; clicked => { Logic.refresh-metadata(); } }
+    }
+    if root.confirm-cleanup : Panel {
+        title: AppData.labels.cleanup_confirm;
+        subtitle: AppData.labels.cleanup_confirm_detail;
+        FlexboxLayout {
+            spacing: 10px;
+            PrimaryButton { text: AppData.labels.confirm_cleanup; enabled: AppData.connected; clicked => { Logic.cleanup-usage(AppData.cleanup_days); root.confirm-cleanup = false; } }
+            LinkButton { text: AppData.labels.cancel; clicked => { root.confirm-cleanup = false; } }
+        }
+    }
+    if AppData.export_notice != "" : Notice { text: AppData.export_notice; }
+    Divider {}
+    DataRow { label: AppData.labels.data_location; value: AppData.data_dir; }
+    HorizontalLayout { alignment: start; LinkButton { text: AppData.labels.diagnostics; icon: root.diagnostics ? AppIcons.chevron_down : AppIcons.chevron; clicked => { root.diagnostics = !root.diagnostics; } } }
+    if root.diagnostics : VerticalLayout {
+        spacing: 12px;
+        if AppData.prices_text != "" : CodeBlock { text: AppData.prices_text; }
+        if AppData.catalog_status_text != "" : CodeBlock { text: AppData.catalog_status_text; }
+    }
+}

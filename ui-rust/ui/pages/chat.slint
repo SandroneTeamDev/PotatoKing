@@ -1,0 +1,340 @@
+import { MaterialPalette, MaterialTypography, MaterialText, MaterialConfig, Icon, ScrollView } from "@material";
+import { AppData, Logic } from "../state.slint";
+import { AppIcons } from "../icons.slint";
+import { LinkButton, Pill, CodeBlock } from "../components.slint";
+
+component SuggestionCard inherits Rectangle {
+    in property <string> title;
+    in property <string> detail;
+    in property <image> icon;
+    in property <bool> compact;
+    callback clicked();
+    min-height: root.compact ? 64px : 108px;
+    border-radius: 14px;
+    border-width: suggestion-focus.has-focus ? 2px : 1px;
+    border-color: suggestion-focus.has-focus ? MaterialPalette.secondary : suggestion-touch.has-hover ? MaterialPalette.primary : MaterialPalette.outline_variant;
+    background: suggestion-touch.has-hover ? MaterialPalette.primary_container : MaterialPalette.surface;
+    Icon {
+        source: root.icon;
+        x: 16px;
+        y: root.compact ? (parent.height - self.height) / 2 : 16px;
+        width: 20px;
+        height: 20px;
+        colorize: MaterialPalette.secondary;
+    }
+    VerticalLayout {
+        x: root.compact ? 50px : 16px;
+        y: root.compact ? 12px : 48px;
+        width: parent.width - (root.compact ? 66px : 32px);
+        height: parent.height - (root.compact ? 24px : 60px);
+        alignment: center;
+        spacing: 4px;
+        MaterialText {
+            text: root.title;
+            font-size: 13px * MaterialConfig.font_scale;
+            font-weight: 500;
+            color: MaterialPalette.on_surface;
+        }
+        MaterialText {
+            text: root.detail;
+            font-size: 11px * MaterialConfig.font_scale;
+            color: MaterialPalette.on_surface_variant;
+        }
+    }
+    suggestion-focus := FocusScope {
+        accessible-role: button;
+        accessible-label: root.title;
+        accessible-action-default => { root.clicked(); }
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+        suggestion-touch := TouchArea {
+            clicked => { root.clicked(); }
+            mouse-cursor: pointer;
+        }
+    }
+}
+
+component TaskComposer inherits Rectangle {
+    in property <bool> compact;
+    in property <string> landing-placeholder: AppData.labels.input_hint;
+    property <bool> can-send: AppData.connected && AppData.model_configured && !AppData.busy && AppData.input_text != "";
+    public function focus-input() { task-input.focus(); }
+    height: (root.compact ? 156px : 172px) * MaterialConfig.font_scale;
+    vertical-stretch: 0;
+    background: MaterialPalette.surface;
+    border-width: task-input.has-focus ? 2px : 1px;
+    border-color: task-input.has-focus ? MaterialPalette.secondary : MaterialPalette.outline;
+    border-radius: 20px;
+    if AppData.input_text == "" : MaterialText {
+        x: 20px;
+        y: 20px;
+        width: parent.width - 40px;
+        height: parent.height - 82px;
+        text: root.landing-placeholder;
+        font-size: 15px * MaterialConfig.font_scale;
+        color: MaterialPalette.on_surface_variant;
+        wrap: word-wrap;
+    }
+    task-input := TextInput {
+        x: 20px;
+        y: 18px;
+        width: parent.width - 40px;
+        height: parent.height - 80px;
+        text <=> AppData.input_text;
+        single-line: false;
+        wrap: word-wrap;
+        font-size: 15px * MaterialConfig.font_scale;
+        font-weight: 400;
+        color: MaterialPalette.on_surface;
+        selection-background-color: MaterialPalette.primary.with_alpha(45%);
+        selection-foreground-color: MaterialPalette.on_surface;
+        accessible-label: AppData.labels.new_task;
+        key_pressed(event) => {
+            if event.modifiers.control && event.text == "\n" {
+                if root.can-send { Logic.send-task(AppData.input_text); }
+                return accept;
+            }
+            return reject;
+        }
+    }
+    Rectangle {
+        x: 12px;
+        y: parent.height - 54px;
+        width: min(parent.width - 84px, model-button.preferred-width);
+        height: 40px;
+        model-button := LinkButton {
+            width: 100%;
+            height: 100%;
+            icon: AppIcons.model;
+            text: AppData.model_configured ? AppData.labels.model_configured : AppData.labels.select_model;
+            clicked => { Logic.select-settings(1); }
+        }
+    }
+    if !root.compact && AppData.input_text == "" : MaterialText {
+        x: parent.width - self.width - 72px;
+        y: parent.height - 54px;
+        height: 40px;
+        text: AppData.labels.send_shortcut;
+        style: MaterialTypography.body_small;
+        color: MaterialPalette.on_surface_variant;
+        vertical-alignment: center;
+    }
+    if AppData.busy : MaterialText {
+        x: parent.width - self.width - 72px;
+        y: parent.height - 54px;
+        height: 40px;
+        text: AppData.labels.submitting;
+        style: MaterialTypography.body_small;
+        color: MaterialPalette.on_surface_variant;
+        vertical-alignment: center;
+    }
+    Rectangle {
+        x: parent.width - 54px;
+        y: parent.height - 54px;
+        width: 40px;
+        height: 40px;
+        border-radius: 13px;
+        background: root.can-send ? send-touch.has-hover ? MaterialPalette.primary_fixed_dim : MaterialPalette.primary : MaterialPalette.surface_container_high;
+        border-width: send-focus.has-focus ? 2px : 0px;
+        border-color: MaterialPalette.secondary;
+        Icon {
+            source: AppIcons.send;
+            width: 22px;
+            height: 22px;
+            x: 9px;
+            y: 9px;
+            colorize: root.can-send ? MaterialPalette.on_primary : MaterialPalette.on_surface_variant.with_alpha(40%);
+        }
+        send-focus := FocusScope {
+            enabled: root.can-send;
+            accessible-role: button;
+            accessible-label: AppData.labels.send;
+            accessible-enabled: root.can-send;
+            accessible-action-default => { if root.can-send { Logic.send-task(AppData.input_text); } }
+            key-pressed(event) => {
+                if event.text == " " || event.text == "\n" {
+                    if root.can-send { Logic.send-task(AppData.input_text); }
+                    return accept;
+                }
+                return reject;
+            }
+            send-touch := TouchArea {
+                enabled: root.can-send;
+                mouse-cursor: pointer;
+                clicked => { if root.can-send { Logic.send-task(AppData.input_text); } }
+            }
+        }
+    }
+}
+
+export component ChatPage inherits Rectangle {
+    property <bool> narrow: root.width < 620px;
+    property <length> column-padding: max(root.narrow ? 18px : 36px, (root.width - 780px) / 2);
+    if AppData.messages.length == 0 : ScrollView {
+        width: 100%;
+        height: 100%;
+        VerticalLayout {
+            width: 100%;
+            alignment: start;
+            padding-left: root.column-padding;
+            padding-right: root.column-padding;
+            padding-top: root.narrow ? 28px : max(48px, (root.height - 540px * MaterialConfig.font_scale) / 2);
+            padding-bottom: 32px;
+            spacing: root.narrow ? 20px : 24px;
+            VerticalLayout {
+                alignment: start;
+                spacing: root.narrow ? 14px : 18px;
+                Rectangle {
+                    width: root.narrow ? 48px : 58px;
+                    height: self.width;
+                    border-radius: root.narrow ? 15px : 18px;
+                    clip: true;
+                    Image { source: @image-url("../../assets/logo.png"); width: 100%; height: 100%; image-fit: cover; }
+                }
+                VerticalLayout {
+                    spacing: 10px;
+                    MaterialText {
+                        text: AppData.labels.empty_chat_title;
+                        font-size: (root.narrow ? 26px : 32px) * MaterialConfig.font_scale;
+                        font-weight: 600;
+                        color: MaterialPalette.on_surface;
+                        wrap: word-wrap;
+                    }
+                    MaterialText {
+                        text: AppData.labels.empty_chat_detail;
+                        font-size: 14px * MaterialConfig.font_scale;
+                        color: MaterialPalette.on_surface_variant;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            landing-composer := TaskComposer { compact: root.narrow; }
+            if !root.narrow : HorizontalLayout {
+                spacing: 12px;
+                SuggestionCard {
+                    title: AppData.labels.suggest_1_title;
+                    detail: AppData.labels.suggest_1_detail;
+                    icon: AppIcons.workspace;
+                    clicked => { AppData.input_text = AppData.labels.suggest_1; landing-composer.focus-input(); }
+                }
+                SuggestionCard {
+                    title: AppData.labels.suggest_2_title;
+                    detail: AppData.labels.suggest_2_detail;
+                    icon: AppIcons.activity;
+                    clicked => { AppData.input_text = AppData.labels.suggest_2; landing-composer.focus-input(); }
+                }
+                SuggestionCard {
+                    title: AppData.labels.suggest_3_title;
+                    detail: AppData.labels.suggest_3_detail;
+                    icon: AppIcons.file;
+                    clicked => { AppData.input_text = AppData.labels.suggest_3; landing-composer.focus-input(); }
+                }
+            }
+            if root.narrow : VerticalLayout {
+                spacing: 8px;
+                SuggestionCard {
+                    compact: true;
+                    title: AppData.labels.suggest_1_title;
+                    detail: AppData.labels.suggest_1_detail;
+                    icon: AppIcons.workspace;
+                    clicked => { AppData.input_text = AppData.labels.suggest_1; landing-composer.focus-input(); }
+                }
+                SuggestionCard {
+                    compact: true;
+                    title: AppData.labels.suggest_2_title;
+                    detail: AppData.labels.suggest_2_detail;
+                    icon: AppIcons.activity;
+                    clicked => { AppData.input_text = AppData.labels.suggest_2; landing-composer.focus-input(); }
+                }
+                SuggestionCard {
+                    compact: true;
+                    title: AppData.labels.suggest_3_title;
+                    detail: AppData.labels.suggest_3_detail;
+                    icon: AppIcons.file;
+                    clicked => { AppData.input_text = AppData.labels.suggest_3; landing-composer.focus-input(); }
+                }
+            }
+            HorizontalLayout {
+                spacing: 7px;
+                alignment: start;
+                Icon {
+                    source: AppIcons.lock;
+                    width: 14px;
+                    height: 18px;
+                    colorize: MaterialPalette.on_surface_variant;
+                }
+                MaterialText {
+                    text: AppData.labels.local_records;
+                    style: MaterialTypography.body_small;
+                    color: MaterialPalette.on_surface_variant;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+    if AppData.messages.length > 0 : VerticalLayout {
+        padding-left: root.column-padding;
+        padding-right: root.column-padding;
+        padding-top: root.narrow ? 16px : 26px;
+        padding-bottom: root.narrow ? 16px : 24px;
+        spacing: 18px;
+        ScrollView {
+            vertical-stretch: 1;
+            width: 100%;
+            VerticalLayout {
+                width: 100%;
+                alignment: start;
+                spacing: 20px;
+                padding-right: 5px;
+                for message in AppData.messages : HorizontalLayout {
+                    alignment: message.is_user ? end : start;
+                    Rectangle {
+                        width: min((root.width - 2 * root.column-padding) * 0.94, 740px);
+                        background: message.is_user ? MaterialPalette.primary_container : MaterialPalette.surface_container_low;
+                        border-radius: 18px;
+                        VerticalLayout {
+                            padding: 18px;
+                            spacing: 10px;
+                            HorizontalLayout {
+                                spacing: 8px;
+                                MaterialText {
+                                    text: message.author;
+                                    font-size: 13px * MaterialConfig.font_scale;
+                                    font-weight: 600;
+                                    color: MaterialPalette.on_surface;
+                                    vertical-alignment: center;
+                                }
+                                if message.status != "" : Pill { text: message.status; }
+                                Rectangle { horizontal-stretch: 1; }
+                                MaterialText {
+                                    text: message.time;
+                                    style: MaterialTypography.body_small;
+                                    color: MaterialPalette.on_surface_variant;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            MaterialText {
+                                text: message.body;
+                                font-size: 15px * MaterialConfig.font_scale;
+                                color: MaterialPalette.on_surface;
+                                wrap: word-wrap;
+                            }
+                            if message.detail != "" : LinkButton {
+                                text: message.expanded ? AppData.labels.hide_details : AppData.labels.show_details;
+                                clicked => { Logic.toggle-message(message.id); }
+                            }
+                            if message.expanded : CodeBlock { text: message.detail; width: 100%; }
+                        }
+                    }
+                }
+            }
+        }
+        TaskComposer { compact: root.narrow; landing-placeholder: AppData.labels.followup_hint; }
+    }
+}
+

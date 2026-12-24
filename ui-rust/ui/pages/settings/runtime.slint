@@ -1,0 +1,51 @@
+import { MaterialPalette, MaterialTypography, MaterialText, MaterialConfig, TextField } from "@material";
+import { AppData, Logic } from "../../state.slint";
+import { AppIcons } from "../../icons.slint";
+import { Panel, SectionTitle, Divider, IconBadge, Pill, Notice, PrimaryButton, ActionButton, LinkButton, EmptyState, CodeBlock, DataRow } from "../../components.slint";
+
+export component RuntimeSettings inherits VerticalLayout {
+    spacing: 22px;
+    Panel {
+        HorizontalLayout {
+            spacing: 14px;
+            IconBadge { icon: AppIcons.server; tint: AppData.connected ? MaterialPalette.primary_container : MaterialPalette.error_container; ink: AppData.connected ? MaterialPalette.secondary : MaterialPalette.error; }
+            VerticalLayout {
+                spacing: 5px;
+                MaterialText { text: AppData.connected ? AppData.labels.engine_online : AppData.labels.engine_offline; style: MaterialTypography.title_medium; color: MaterialPalette.on_surface; }
+                MaterialText { text: AppData.status_text; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; wrap: word-wrap; }
+            }
+        }
+        Divider {}
+        HorizontalLayout {
+            spacing: 12px;
+            DataRow { label: AppData.labels.runtime_uptime; value: AppData.uptime_text; }
+            DataRow { label: AppData.labels.runtime_workers; value: "\{AppData.worker_count}"; }
+            DataRow { label: AppData.labels.runtime_events; value: "\{AppData.event_count}"; }
+        }
+    }
+    SectionTitle { title: AppData.labels.runtime_health; subtitle: AppData.labels.watchdog_sub; }
+    Notice { text: !AppData.connected ? AppData.labels.runtime_waiting : AppData.watchdog_healthy ? AppData.labels.runtime_no_alerts : AppData.labels.watchdog_alerts; error: AppData.connected && !AppData.watchdog_healthy; }
+    if AppData.connected : MaterialText { text: AppData.watchdog_heartbeat; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; }
+    for alert in AppData.alerts : Notice { text: alert; error: true; }
+    TextField {
+        label: AppData.labels.watchdog_ask_hint;
+        text <=> AppData.watchdog_question;
+        accepted(text) => { if AppData.connected && !AppData.watchdog_busy && text != "" { Logic.ask-watchdog(text); } }
+    }
+    HorizontalLayout { alignment: start; ActionButton { text: AppData.labels.ask; enabled: AppData.connected && !AppData.watchdog_busy && AppData.watchdog_question != ""; clicked => { Logic.ask-watchdog(AppData.watchdog_question); } } }
+    if AppData.watchdog_busy : MaterialText { text: AppData.labels.submitting; style: MaterialTypography.body_small; color: MaterialPalette.secondary; }
+    if AppData.watchdog_answer != "" : Panel { MaterialText { text: AppData.watchdog_answer; style: MaterialTypography.body_medium; color: MaterialPalette.on_surface; wrap: word-wrap; } }
+    Divider {}
+    SectionTitle { title: AppData.labels.runtime_tasks; subtitle: AppData.labels.workers_tasks_sub; }
+    if AppData.tasks.length == 0 : EmptyState { title: AppData.labels.no_tasks; detail: AppData.labels.workers_tasks_sub; icon: AppIcons.worker; }
+    for task in AppData.tasks : Panel {
+        MaterialText { text: task.title; style: MaterialTypography.title_small; color: MaterialPalette.on_surface; wrap: word-wrap; }
+        FlexboxLayout {
+            spacing: 10px;
+            Pill { text: task.status; tint: MaterialPalette.primary_container; ink: MaterialPalette.on_primary_container; }
+            MaterialText { text: task.short_id; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; vertical-alignment: center; }
+        }
+        if task.cancelable : HorizontalLayout { alignment: start; LinkButton { text: AppData.labels.cancel; enabled: AppData.connected; clicked => { Logic.cancel-worker(task.worker); } } }
+        if task.result != "" : CodeBlock { text: task.result; }
+    }
+}

@@ -1,0 +1,56 @@
+import { MaterialPalette, MaterialTypography, MaterialText, MaterialConfig, TextField } from "@material";
+import { AppData, Logic } from "../../state.slint";
+import { AppIcons } from "../../icons.slint";
+import { Panel, SectionTitle, Divider, Pill, IconBadge, Notice, ChoiceChip, PrimaryButton, ActionButton, LinkButton } from "../../components.slint";
+
+export component ModelSettings inherits VerticalLayout {
+    property <bool> advanced;
+    spacing: 22px;
+    SectionTitle { title: AppData.labels.connected_providers; subtitle: AppData.labels.connected_providers_sub; }
+    if AppData.providers.length == 0 : Notice { text: AppData.labels.no_providers_detail; }
+    for provider in AppData.providers : Panel {
+        HorizontalLayout {
+            spacing: 14px;
+            IconBadge { icon: AppIcons.server; }
+            VerticalLayout {
+                spacing: 5px;
+                MaterialText { text: provider.id; style: MaterialTypography.title_medium; color: MaterialPalette.on_surface; wrap: word-wrap; }
+                MaterialText { text: provider.model_count; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; }
+            }
+            Pill { text: provider.kind; tint: MaterialPalette.primary_container; ink: MaterialPalette.on_primary_container; }
+        }
+        MaterialText { text: provider.base_url; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; wrap: char-wrap; }
+        Divider {}
+        MaterialText { text: provider.models; style: MaterialTypography.body_medium; color: MaterialPalette.on_surface; wrap: word-wrap; }
+    }
+    Divider {}
+    SectionTitle { title: AppData.labels.add_provider; subtitle: AppData.labels.provider_gateway; }
+    TextField { label: AppData.labels.provider_id; text <=> AppData.provider_id; }
+    MaterialText { text: AppData.labels.protocol; style: MaterialTypography.label_large; color: MaterialPalette.on_surface; }
+    FlexboxLayout {
+        spacing: 8px;
+        for kind in ["openai", "anthropic", "gemini", "ollama", "llama_cpp", "mnn", "custom"] : ChoiceChip { label: kind; selected: AppData.provider_kind == kind; clicked => { Logic.set-provider-kind(kind); } }
+    }
+    TextField { label: "Base URL"; text <=> AppData.provider_base_url; }
+    TextField { label: "API Key"; text <=> AppData.provider_api_key; input-type: InputType.password; }
+    MaterialText { text: AppData.labels.provider_privacy; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; wrap: word-wrap; }
+    TextField { label: AppData.labels.models_comma; text <=> AppData.provider_models; }
+    MaterialText { text: AppData.labels.provider_model_hint; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; wrap: word-wrap; }
+    HorizontalLayout {
+        alignment: start;
+        LinkButton { text: AppData.labels.advanced; icon: root.advanced ? AppIcons.close : AppIcons.chevron_down; clicked => { root.advanced = !root.advanced; } }
+    }
+    if root.advanced : VerticalLayout {
+        spacing: 14px;
+        MaterialText { text: AppData.labels.advanced_detail; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; wrap: word-wrap; }
+        TextField { label: AppData.labels.headers_json; text <=> AppData.provider_headers; }
+        TextField { label: AppData.labels.body_json; text <=> AppData.provider_body; }
+    }
+    FlexboxLayout {
+        spacing: 10px;
+        PrimaryButton { text: AppData.labels.save_provider; enabled: AppData.connected && !AppData.provider_busy && AppData.provider_id != "" && AppData.provider_base_url != "" && AppData.provider_models != ""; clicked => { Logic.register-provider(); } }
+        ActionButton { text: AppData.labels.probe_service; enabled: AppData.connected && !AppData.provider_busy && AppData.providers.length > 0; clicked => { Logic.probe-provider(); } }
+    }
+    if AppData.provider_busy : MaterialText { text: AppData.labels.submitting; style: MaterialTypography.body_small; color: MaterialPalette.secondary; }
+    if AppData.provider_notice != "" : Notice { text: AppData.provider_notice; }
+}

@@ -1,6 +1,8 @@
 use potatoking_ui::app::{ProviderDraft, SavedState};
 use potatoking_ui::model::{Snapshot, UsageSummary};
-use potatoking_ui::text::{format_cost, format_count, format_duration, Language};
+use potatoking_ui::text::{
+    format_cost, format_count, format_duration, format_relative, format_relative_for, Language,
+};
 use serde_json::json;
 
 #[test]
@@ -79,4 +81,9 @@ fn formatters_stay_stable() {
     assert_eq!(format_cost(0.0), "$0.00");
     assert_eq!(format_duration(65_000), "1m 5s");
     assert_eq!(format_duration(3_600_000), "1h 0m");
+    assert_eq!(format_relative(9_999_000, 10_000_000), "1s ago");
+    assert_eq!(
+        format_relative_for(Language::Chinese, 9_999_000, 10_000_000),
+        "1秒前"
+    );
 }

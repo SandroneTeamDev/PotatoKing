@@ -1,0 +1,156 @@
+import { MaterialPalette, MaterialTypography, MaterialText, MaterialConfig, Icon, IconButton, ScrollView } from "@material";
+import { AppData, Logic, FlowItem } from "../state.slint";
+import { AppIcons } from "../icons.slint";
+import { ActionButton, LinkButton, Pill, SectionTitle, EmptyState, SearchBox, ChoiceChip, CodeBlock, Divider, IconBadge, Notice } from "../components.slint";
+
+component EventDetails inherits Rectangle {
+    in property <FlowItem> event;
+    background: MaterialPalette.surface_container_low;
+    border-radius: 16px;
+    ScrollView {
+        width: 100%;
+        height: 100%;
+        horizontal-scrollbar-policy: always-off;
+        VerticalLayout {
+            width: 100%;
+            padding: 20px;
+            spacing: 18px;
+            alignment: start;
+            HorizontalLayout {
+                MaterialText { text: AppData.labels.flow_details; style: MaterialTypography.title_medium; color: MaterialPalette.on_surface; vertical-alignment: center; }
+                Rectangle { horizontal-stretch: 1; }
+                IconButton { width: 32px; height: 32px; icon: AppIcons.close; tooltip: AppData.labels.hide_details; clicked => { Logic.select-flow(""); } }
+            }
+            Pill { text: root.event.kind_label; tint: MaterialPalette.primary_container; ink: MaterialPalette.on_primary_container; }
+            MaterialText { text: root.event.label; style: MaterialTypography.body_large; color: MaterialPalette.on_surface; wrap: word-wrap; }
+            MaterialText { text: root.event.time; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; }
+            Divider {}
+            MaterialText { text: AppData.labels.flow_raw; style: MaterialTypography.label_large; color: MaterialPalette.on_surface; }
+            CodeBlock { text: root.event.detail; }
+        }
+    }
+}
+
+export component FlowsPage inherits Rectangle {
+    property <bool> narrow: root.width < 760px || MaterialConfig.font_scale > 1.2;
+    property <length> page-padding: root.narrow ? 18px : 28px;
+    VerticalLayout {
+        padding: root.page-padding;
+        spacing: 18px;
+        HorizontalLayout {
+            spacing: 12px;
+            MaterialText {
+                horizontal-stretch: 1;
+                text: AppData.labels.flows_intro;
+                style: MaterialTypography.body_medium;
+                color: MaterialPalette.on_surface_variant;
+                wrap: word-wrap;
+                vertical-alignment: center;
+            }
+            if !root.narrow : ActionButton { text: AppData.labels.export_timeline; icon: AppIcons.download; clicked => { Logic.export-flows(); } }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            SearchBox {
+                horizontal-stretch: 1;
+                text <=> AppData.flow_filter_text;
+                placeholder: AppData.labels.flow_search_hint;
+                edited(text) => { Logic.set-flow-filter(text); }
+            }
+            if root.narrow : IconButton { icon: AppIcons.download; tooltip: AppData.labels.export_timeline; clicked => { Logic.export-flows(); } }
+        }
+        Rectangle {
+            height: 38px * MaterialConfig.font_scale;
+            vertical-stretch: 0;
+            Flickable {
+                width: 100%; height: 100%;
+                content-width: max(self.width, filters.preferred-width);
+                content-height: self.height;
+                filters := HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    for option in AppData.flow_kinds : ChoiceChip {
+                        label: option.label;
+                        selected: AppData.flow_kind == option.value;
+                        clicked => { Logic.set-flow-kind(option.value); }
+                    }
+                }
+            }
+        }
+        if AppData.export_notice != "" : Notice { text: AppData.export_notice; }
+        Divider {}
+        HorizontalLayout {
+            MaterialText { text: AppData.labels.flow_filtered; style: MaterialTypography.label_medium; color: MaterialPalette.on_surface_variant; }
+            Rectangle { horizontal-stretch: 1; }
+            MaterialText { text: "\{AppData.flows.length} / \{AppData.event_count}"; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; }
+        }
+        if AppData.flows.length == 0 : EmptyState {
+            vertical-stretch: 1;
+            title: AppData.labels.no_matching_events;
+            detail: AppData.labels.no_matching_events_detail;
+            icon: AppIcons.activity;
+        }
+        if AppData.flows.length > 0 : HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 22px;
+            ScrollView {
+                horizontal-stretch: 1;
+                horizontal-scrollbar-policy: always-off;
+                VerticalLayout {
+                    width: 100%;
+                    alignment: start;
+                    spacing: 0;
+                    padding-right: 5px;
+                    for event in AppData.flows : HorizontalLayout {
+                        spacing: 12px;
+                        Rectangle {
+                            width: 34px;
+                            Rectangle { x: 16px; width: 1px; height: 100%; background: MaterialPalette.outline_variant; }
+                            IconBadge {
+                                x: 1px; y: 14px; width: 32px; height: 32px;
+                                icon: event.tone == 1 ? AppIcons.alert : event.tone == 2 ? AppIcons.file : event.tone == 3 ? AppIcons.check_circle : event.tone == 4 ? AppIcons.router : event.tone == 5 ? AppIcons.worker : AppIcons.chat;
+                                tint: event.tone == 1 ? MaterialPalette.error_container : MaterialPalette.surface_container;
+                                ink: event.tone == 1 ? MaterialPalette.error : MaterialPalette.secondary;
+                            }
+                        }
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            background: AppData.selected_flow_id == event.id ? MaterialPalette.primary_container : transparent;
+                            border-radius: 14px;
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 9px;
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    MaterialText { text: event.kind_label; style: MaterialTypography.label_medium; color: event.tone == 1 ? MaterialPalette.error : MaterialPalette.secondary; }
+                                    Rectangle { horizontal-stretch: 1; }
+                                    MaterialText { text: event.time; style: MaterialTypography.body_small; color: MaterialPalette.on_surface_variant; }
+                                }
+                                MaterialText { text: event.label; style: MaterialTypography.body_medium; color: MaterialPalette.on_surface; wrap: word-wrap; }
+                                HorizontalLayout {
+                                    alignment: start;
+                                    LinkButton {
+                                        text: event.expanded ? AppData.labels.hide_details : AppData.labels.arguments_result;
+                                        clicked => {
+                                            if root.narrow { Logic.toggle-flow(event.id); }
+                                            else { Logic.select-flow(AppData.selected_flow_id == event.id ? "" : event.id); }
+                                        }
+                                    }
+                                }
+                                if root.narrow && event.expanded : CodeBlock { text: event.detail; }
+                            }
+                        }
+                    }
+                }
+            }
+            if !root.narrow && AppData.selected_flow_id != "" : Rectangle {
+                width: min(370px, root.width * 0.42);
+                for event in AppData.flows : EventDetails {
+                    visible: event.id == AppData.selected_flow_id;
+                    event: event;
+                    width: 100%; height: 100%;
+                }
+            }
+        }
+    }
+}

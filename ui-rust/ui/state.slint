@@ -1,0 +1,468 @@
+export struct Labels {
+    clear_filter: string,
+    flows_intro: string,
+    flow_details: string,
+    flow_details_hint: string,
+    flow_filtered: string,
+    flow_raw: string,
+    overview: string,
+    breakdown: string,
+    usage_intro: string,
+    no_failures: string,
+    no_tools: string,
+    no_models: string,
+    no_sessions: string,
+    usage_idle: string,
+    usage_idle_detail: string,
+    usage_export: string,
+    usage_quality: string,
+    usage_less: string,
+    usage_more: string,
+    usage_today_activity: string,
+    settings_intro: string,
+    settings_runtime: string,
+    settings_data: string,
+    about: string,
+    appearance_theme: string,
+    appearance_theme_detail: string,
+    appearance_type_detail: string,
+    appearance_language_detail: string,
+    appearance_surface_detail: string,
+    auto_refresh_detail: string,
+    connected_providers: string,
+    connected_providers_sub: string,
+    no_providers: string,
+    no_providers_detail: string,
+    add_provider: string,
+    provider_connection: string,
+    provider_model_hint: string,
+    provider_privacy: string,
+    provider_gateway: string,
+    advanced: string,
+    advanced_detail: string,
+    save_provider: string,
+    probe_service: string,
+    catalog_empty: string,
+    catalog_empty_detail: string,
+    catalog_results: string,
+    catalog_details: string,
+    catalog_source: string,
+    runtime_engine: string,
+    runtime_uptime: string,
+    runtime_workers: string,
+    runtime_events: string,
+    runtime_health: string,
+    runtime_no_alerts: string,
+    runtime_waiting: string,
+    runtime_tasks: string,
+    runtime_result: string,
+    memory_intro: string,
+    memory_empty: string,
+    memory_empty_detail: string,
+    ledger_maintenance: string,
+    cleanup_detail: string,
+    cleanup_confirm: string,
+    cleanup_confirm_detail: string,
+    confirm_cleanup: string,
+    data_location: string,
+    diagnostics: string,
+    about_intro: string,
+    about_stack: string,
+    about_storage: string,
+    about_storage_detail: string,
+    about_gateway: string,
+    about_gateway_detail: string,
+    about_license: string,
+    about_font: string,
+    session_details: string,
+    session_hint: string,
+
+    chat: string,
+    flows: string,
+    usage: string,
+    settings: string,
+    title_chat: string,
+    title_flows: string,
+    title_usage: string,
+    title_settings: string,
+    refresh: string,
+    engine_online: string,
+    engine_offline: string,
+    model_configured: string,
+    model_missing: string,
+    workers_unit: string,
+    events_unit: string,
+    watchdog_alert: string,
+    empty_chat_title: string,
+    empty_chat_detail: string,
+    workspace: string,
+    local_agent: string,
+    local_records: string,
+    select_model: string,
+    send_shortcut: string,
+    suggest_1_title: string,
+    suggest_1_detail: string,
+    suggest_2_title: string,
+    suggest_2_detail: string,
+    suggest_3_title: string,
+    suggest_3_detail: string,
+    suggest_1: string,
+    suggest_2: string,
+    suggest_3: string,
+    new_task: string,
+    submitting: string,
+    input_hint: string,
+    followup_hint: string,
+    characters: string,
+    send: string,
+    you: string,
+    show_details: string,
+    hide_details: string,
+    filter: string,
+    flow_search_hint: string,
+    all_types: string,
+    export_timeline: string,
+    arguments_result: string,
+    no_matching_events: string,
+    no_matching_events_detail: string,
+    range_today: string,
+    range_7d: string,
+    range_30d: string,
+    range_all: string,
+    granularity_hour: string,
+    granularity_day: string,
+    granularity_week: string,
+    usage_loading: string,
+    usage_loading_detail: string,
+    usage_empty_title: string,
+    usage_empty_detail: string,
+    usage_unavailable: string,
+    retry: string,
+    trend: string,
+    trend_sub: string,
+    legend_input: string,
+    legend_output: string,
+    legend_cache: string,
+    no_chart_data: string,
+    composition: string,
+    composition_sub: string,
+    cost_breakdown: string,
+    cost_breakdown_sub: string,
+    activity: string,
+    activity_sub: string,
+    by_model: string,
+    by_model_sub: string,
+    by_role: string,
+    by_role_sub: string,
+    tool_usage: string,
+    failures: string,
+    table_model: string,
+    table_provider: string,
+    table_calls: string,
+    table_tokens: string,
+    table_share: string,
+    table_cost: string,
+    table_tool: string,
+    table_failed: string,
+    table_avg: string,
+    sessions: string,
+    sessions_sub: string,
+    session_filter_hint: string,
+    local_runtime: string,
+    local_runtime_sub: string,
+    online: string,
+    offline: string,
+    appearance: string,
+    appearance_sub: string,
+    language: string,
+    theme_system: string,
+    theme_light: string,
+    theme_dark: string,
+    font_scale_label: string,
+    auto_refresh: string,
+    surface: string,
+    surface_opaque: string,
+    surface_translucent: string,
+    blur_note: string,
+    models: string,
+    models_sub: string,
+    provider_id: string,
+    protocol: string,
+    models_comma: string,
+    custom_headers_body: string,
+    headers_json: string,
+    body_json: string,
+    register: string,
+    probe: string,
+    catalog: string,
+    catalog_sub: string,
+    catalog_search_hint: string,
+    reasoning_only: string,
+    search: string,
+    context_suffix: string,
+    reasoning_label: string,
+    watchdog: string,
+    watchdog_sub: string,
+    watchdog_quiet: string,
+    watchdog_alerts: string,
+    watchdog_ask_hint: string,
+    ask: string,
+    workers_tasks: string,
+    workers_tasks_sub: string,
+    no_tasks: string,
+    cancel: string,
+    data_diag: string,
+    data_diag_sub: string,
+    days_to_keep: string,
+    clean_usage: string,
+    refresh_catalog: string,
+    memory_label: string,
+    memory_path_hint: string,
+    read: string,
+    interface_label: string,
+    engine_label: string,
+    data_label: string,
+    license: string,
+}
+
+export struct ChoiceItem {
+    value: string,
+    label: string,
+}
+
+export struct ChatItem {
+    id: string,
+    author: string,
+    body: string,
+    status: string,
+    detail: string,
+    time: string,
+    expanded: bool,
+    is_user: bool,
+}
+
+export struct FlowItem {
+    id: string,
+    kind_label: string,
+    label: string,
+    time: string,
+    detail: string,
+    expanded: bool,
+    tone: int,
+}
+
+export struct MetricItem {
+    title: string,
+    value: string,
+    detail: string,
+}
+
+export struct BarItem {
+    label: string,
+    input: float,
+    output: float,
+    cache: float,
+}
+
+export struct HeatItem {
+    level: int,
+    tip: string,
+}
+
+export struct CompositionItem {
+    label: string,
+    share: float,
+    offset: float,
+    amount: string,
+    share_text: string,
+    tone: int,
+}
+
+export struct KeyValueItem {
+    key: string,
+    value: string,
+}
+
+export struct ModelRow {
+    model: string,
+    provider: string,
+    calls: string,
+    tokens: string,
+    share: float,
+    cost: string,
+}
+
+export struct RoleRow {
+    role: string,
+    tokens: string,
+    share: float,
+    cost: string,
+}
+
+export struct ToolRow {
+    tool: string,
+    calls: string,
+    failures: string,
+    avg: string,
+}
+
+export struct ErrorRow {
+    category: string,
+    requests: string,
+}
+
+export struct SessionRow {
+    id: string,
+    title: string,
+    support: string,
+}
+
+export struct ProviderItem {
+    id: string,
+    kind: string,
+    base_url: string,
+    model_count: string,
+    models: string,
+}
+
+export struct TaskItem {
+    id: string,
+    short_id: string,
+    title: string,
+    status: string,
+    result: string,
+    cancelable: bool,
+    worker: string,
+}
+
+export struct CatalogItem {
+    provider: string,
+    provider_name: string,
+    model: string,
+    context: string,
+    reasoning: bool,
+}
+
+export global AppData {
+    in-out property <Labels> labels;
+    in-out property <int> current_tab: 0;
+    in-out property <int> settings_section: 0;
+    in-out property <int> usage_section: 0;
+    in-out property <string> selected_flow_id;
+    in-out property <string> chart_peak;
+    in-out property <string> chart_middle;
+
+    in-out property <[ChatItem]> messages;
+    in-out property <[FlowItem]> flows;
+    in-out property <[ChoiceItem]> flow_kinds;
+    in-out property <string> flow_filter_text;
+    in-out property <string> flow_kind;
+
+    in-out property <[MetricItem]> metrics;
+    in-out property <[BarItem]> bars;
+    in-out property <[HeatItem]> heat;
+    in-out property <[CompositionItem]> composition;
+    in-out property <[KeyValueItem]> cost_rows;
+    in-out property <[ModelRow]> model_rows;
+    in-out property <[RoleRow]> role_rows;
+    in-out property <[ToolRow]> tool_rows;
+    in-out property <[ErrorRow]> error_rows;
+    in-out property <[SessionRow]> session_rows;
+    in-out property <string> chart_start;
+    in-out property <string> chart_end;
+    in-out property <string> session_filter_text;
+    in-out property <string> session_detail_text;
+    in-out property <string> usage_range: "7d";
+    in-out property <string> usage_granularity: "day";
+    in-out property <bool> usage_loaded;
+    in-out property <bool> usage_empty: true;
+    in-out property <bool> usage_loading;
+    in-out property <string> usage_error;
+    in-out property <string> export_notice;
+
+    in-out property <string> input_text;
+    in-out property <bool> busy;
+    in-out property <bool> connected;
+    in-out property <bool> model_configured;
+    in-out property <int> worker_count;
+    in-out property <int> event_count;
+    in-out property <bool> watchdog_healthy: true;
+    in-out property <string> status_text;
+    in-out property <string> uptime_text;
+
+    in-out property <[ProviderItem]> providers;
+    in-out property <string> provider_id: "openai";
+    in-out property <string> provider_kind: "openai";
+    in-out property <string> provider_base_url: "http://127.0.0.1:11434/v1";
+    in-out property <string> provider_api_key;
+    in-out property <string> provider_models;
+    in-out property <string> provider_headers: "{}";
+    in-out property <string> provider_body: "{}";
+    in-out property <bool> provider_busy;
+    in-out property <string> provider_notice;
+
+    in-out property <string> catalog_query;
+    in-out property <bool> catalog_reasoning;
+    in-out property <[CatalogItem]> catalog;
+    in-out property <bool> catalog_busy;
+    in-out property <string> capabilities_text;
+    in-out property <string> catalog_status_text;
+
+    in-out property <[string]> alerts;
+    in-out property <bool> watchdog_busy;
+    in-out property <string> watchdog_heartbeat;
+    in-out property <string> watchdog_question;
+    in-out property <string> watchdog_answer;
+
+    in-out property <[TaskItem]> tasks;
+
+    in-out property <string> prices_text;
+    in-out property <string> cleanup_days: "90";
+    in-out property <string> memory_path;
+    in-out property <string> memory_content;
+
+    in-out property <string> language: "zh";
+    in-out property <string> theme: "system";
+    in-out property <string> surface: "opaque";
+    in-out property <bool> auto_refresh: true;
+    in-out property <float> font_scale: 1.0;
+    in-out property <string> data_dir;
+    in-out property <string> version;
+}
+
+export global Logic {
+    callback tick();
+    callback select-tab(int);
+    callback select-settings(int);
+    callback select-usage-section(int);
+    callback select-flow(string);
+    callback refresh();
+    callback send-task(string);
+    callback toggle-message(string);
+    callback toggle-flow(string);
+    callback set-flow-filter(string);
+    callback set-flow-kind(string);
+    callback export-flows();
+    callback set-usage-range(string);
+    callback set-granularity(string);
+    callback refresh-usage();
+    callback export-usage(string);
+    callback set-session-filter(string);
+    callback inspect-session(string);
+    callback set-language(string);
+    callback set-theme(string);
+    callback set-font-scale(float);
+    callback set-auto-refresh(bool);
+    callback set-effect(string);
+    callback set-provider-kind(string);
+    callback register-provider();
+    callback probe-provider();
+    callback search-catalog(string, bool);
+    callback inspect-model(string, string);
+    callback ask-watchdog(string);
+    callback cancel-worker(string);
+    callback cleanup-usage(string);
+    callback read-memory(string);
+    callback refresh-metadata();
+}
+

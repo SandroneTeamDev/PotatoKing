@@ -4,7 +4,7 @@ use crate::model::{
     CatalogHit, ChatMessage, MessageAuthor, Snapshot, Tab, ToolBucket, UsageSummary,
 };
 use crate::text::{
-    error_label, format_cost, format_count, format_duration, format_percent, format_relative,
+    error_label, format_cost, format_count, format_duration, format_percent, format_relative_for,
     now_ms, short_id, status, tr, Language,
 };
 use crate::theme::{SurfaceEffect, ThemeMode};
@@ -795,7 +795,12 @@ impl App {
         data.set_uptime_text(format_duration(self.snapshot.uptime_ms).into());
         data.set_watchdog_healthy(self.snapshot.watchdog.healthy);
         data.set_watchdog_heartbeat(
-            format_relative(self.snapshot.watchdog.last_heartbeat, now_ms()).into(),
+            format_relative_for(
+                self.saved.language,
+                self.snapshot.watchdog.last_heartbeat,
+                now_ms(),
+            )
+            .into(),
         );
         data.set_watchdog_answer(self.watchdog_answer.clone().into());
         data.set_watchdog_busy(self.watchdog_busy);
@@ -859,7 +864,7 @@ impl App {
                         status(language, &message.status).into()
                     },
                     detail: message.detail.clone().into(),
-                    time: format_relative(message.timestamp, now).into(),
+                    time: format_relative_for(language, message.timestamp, now).into(),
                     expanded: self.expanded.contains(&message.id),
                     is_user,
                 }
@@ -901,7 +906,7 @@ impl App {
                 id: flow.id.clone().into(),
                 kind_label: status(language, &flow.kind).into(),
                 label: flow.label.clone().into(),
-                time: format_relative(flow.timestamp, now).into(),
+                time: format_relative_for(language, flow.timestamp, now).into(),
                 detail: format!(
                     "id: {}\ntimestamp: {}\n{}",
                     flow.id,
@@ -913,11 +918,30 @@ impl App {
                 tone: flow_tone(&flow.kind),
             })
             .collect();
+        if !flows
+            .iter()
+            .any(|flow| flow.id == data.get_selected_flow_id())
+        {
+            data.set_selected_flow_id(SharedString::default());
+        }
         data.set_flows(vec_model(flows));
 
         if let Some(summary) = self.usage.clone() {
             data.set_metrics(vec_model(usage_metrics(&summary, language)));
             let (bars, start, end) = usage_bars(&summary);
+            let peak = summary
+                .by_point
+                .iter()
+                .map(|point| {
+                    point.bucket.tokens_in
+                        + point.bucket.tokens_out
+                        + point.bucket.cache_hits
+                        + point.bucket.cache_write_tokens
+                })
+                .max()
+                .unwrap_or(0);
+            data.set_chart_peak(format_count(peak).into());
+            data.set_chart_middle(format_count(peak / 2).into());
             data.set_bars(vec_model(bars));
             data.set_chart_start(start.into());
             data.set_chart_end(end.into());
@@ -936,6 +960,8 @@ impl App {
         } else {
             data.set_metrics(vec_model(Vec::new()));
             data.set_bars(vec_model(Vec::new()));
+            data.set_chart_peak(SharedString::default());
+            data.set_chart_middle(SharedString::default());
             data.set_chart_start(SharedString::default());
             data.set_chart_end(SharedString::default());
             data.set_heat(vec_model(Vec::new()));
@@ -966,8 +992,13 @@ impl App {
                     id: provider.id.clone().into(),
                     kind: provider.kind.clone().into(),
                     base_url: provider.base_url.clone().into(),
-                    model_count: format!("{} models", provider.models.len()).into(),
-                    models: provider.models.join(", ").into(),
+                    model_count: format!(
+                        "{} {}",
+                        provider.models.len(),
+                        tr(language, "个模型", "models")
+                    )
+                    .into(),
+                    models: join_strings(&provider.models, ", ").into(),
                 })
                 .collect(),
         ));
@@ -1095,9 +1126,11 @@ fn usage_metrics(summary: &UsageSummary, language: Language) -> Vec<MetricItem> 
             title: tr(language, "Token", "Tokens").into(),
             value: format_count(bucket.tokens).into(),
             detail: format!(
-                "{} in · {} out",
+                "{} {} / {} {}",
                 format_count(bucket.tokens_in),
-                format_count(bucket.tokens_out)
+                tr(language, "输入", "in"),
+                format_count(bucket.tokens_out),
+                tr(language, "输出", "out")
             )
             .into(),
         },
@@ -1124,12 +1157,17 @@ fn usage_metrics(summary: &UsageSummary, language: Language) -> Vec<MetricItem> 
         MetricItem {
             title: tr(language, "缓存命中率", "Cache hit rate").into(),
             value: format_percent(summary.cache_rate()).into(),
-            detail: format!("{} cached", format_count(summary.composition.cache_read)).into(),
+            detail: format!(
+                "{} {}",
+                format_count(summary.composition.cache_read),
+                tr(language, "缓存 Token", "cached tokens")
+            )
+            .into(),
         },
         MetricItem {
             title: tr(language, "成功率", "Success rate").into(),
             value: format_percent(summary.success_rate()).into(),
-            detail: format!("{} failures", bucket.failures).into(),
+            detail: format!("{} {}", bucket.failures, tr(language, "次失败", "failures")).into(),
         },
         MetricItem {
             title: tr(language, "平均延迟", "Average latency").into(),
@@ -1325,6 +1363,17 @@ fn usage_error_rows(summary: &UsageSummary, language: Language) -> Vec<ErrorRow>
         .collect()
 }
 
+fn join_strings(values: &[String], separator: &str) -> String {
+    let mut joined = String::new();
+    for (index, value) in values.iter().enumerate() {
+        if index > 0 {
+            joined.push_str(separator);
+        }
+        joined.push_str(value);
+    }
+    joined
+}
+
 fn usage_session_rows(
     summary: &UsageSummary,
     language: Language,
@@ -1339,18 +1388,21 @@ fn usage_session_rows(
             needle.is_empty()
                 || entry.session_id.to_lowercase().contains(&needle)
                 || entry.role.to_lowercase().contains(&needle)
-                || entry.models.join(" ").to_lowercase().contains(&needle)
+                || join_strings(&entry.models, " ")
+                    .to_lowercase()
+                    .contains(&needle)
         })
         .map(|entry| SessionRow {
             id: entry.session_id.clone().into(),
             title: short_id(&entry.session_id, 24).into(),
             support: format!(
-                "{} · {} calls · {} tokens · {} · {}",
+                "{} · {} {} · {} Token · {} · {}",
                 status(language, &entry.role),
                 entry.bucket.requests,
+                tr(language, "次调用", "calls"),
                 format_count(entry.bucket.tokens),
                 format_cost(entry.bucket.actual_cost),
-                format_relative(entry.last_activity, now)
+                format_relative_for(language, entry.last_activity, now)
             )
             .into(),
         })
@@ -1363,6 +1415,83 @@ fn labels(language: Language) -> Labels {
     };
     let fixed = |value: &str| -> SharedString { value.into() };
     Labels {
+        clear_filter: text("清除筛选", "Clear filter"),
+        flows_intro: text("从任务到结果，每一步都有记录。", "Follow every step from a task to its result."),
+        flow_details: text("事件详情", "Event details"),
+        flow_details_hint: text("选择一个事件查看参数与结果。", "Select an event to inspect its arguments and result."),
+        flow_filtered: text("筛选结果", "Matching events"),
+        flow_raw: text("原始记录", "Raw event"),
+        overview: text("概览", "Overview"),
+        breakdown: text("分类统计", "Breakdown"),
+        usage_intro: text("查看模型调用、Token 消耗与费用。", "Keep track of model calls, tokens and costs."),
+        no_failures: text("没有失败记录", "No failures recorded"),
+        no_tools: text("暂无工具调用", "No tool calls recorded"),
+        no_models: text("暂无模型记录", "No model activity recorded"),
+        no_sessions: text("没有匹配的会话", "No matching sessions"),
+        usage_idle: text("还没有读取用量", "Usage has not been loaded"),
+        usage_idle_detail: text("连接本地引擎后刷新，即可查看账本。", "Connect to the local engine and refresh to read the ledger."),
+        usage_export: text("导出", "Export"),
+        usage_quality: text("调用质量", "Call quality"),
+        usage_less: text("少", "Less"),
+        usage_more: text("多", "More"),
+        usage_today_activity: text("执行活动", "Execution activity"),
+        settings_intro: text("让工作区按你的习惯运行。", "Make the workspace work the way you do."),
+        settings_runtime: text("运行状态", "Runtime"),
+        settings_data: text("数据与记忆", "Data and memory"),
+        about: text("关于", "About"),
+        appearance_theme: text("主题", "Theme"),
+        appearance_theme_detail: text("选择工作区的明暗外观。", "Choose how the workspace looks."),
+        appearance_type_detail: text("调整文字大小，修改会立即生效。", "Resize text. Changes apply immediately."),
+        appearance_language_detail: text("界面语言会保存在这台设备。", "The interface language is saved on this device."),
+        appearance_surface_detail: text("半透明不包含背景模糊。", "Translucency does not blur the background."),
+        auto_refresh_detail: text("定期读取引擎状态与执行记录。", "Periodically read engine state and execution history."),
+        connected_providers: text("已接入的服务", "Connected services"),
+        connected_providers_sub: text("已保存的服务与可用模型。", "Saved services and their available models."),
+        no_providers: text("还没有模型服务", "No model service yet"),
+        no_providers_detail: text("添加一个兼容服务，或连接本机 RouterX-Zero 网关。", "Add a compatible service or connect your local RouterX-Zero gateway."),
+        add_provider: text("添加模型服务", "Add a model service"),
+        provider_connection: text("连接信息", "Connection"),
+        provider_model_hint: text("填写服务支持的模型 ID，多个模型用逗号分隔。", "Enter model IDs supported by the service, separated by commas."),
+        provider_privacy: text("密钥保存在本机，不会显示在服务列表中。", "Keys stay on this device and are not shown in the service list."),
+        provider_gateway: text("RouterX-Zero 可作为 OpenAI 兼容服务接入，默认端口 3435。", "Connect RouterX-Zero as an OpenAI-compatible service on port 3435."),
+        advanced: text("高级请求选项", "Advanced request options"),
+        advanced_detail: text("仅在服务需要时填写；内容必须是 JSON 对象。", "Only needed for custom services. Each value must be a JSON object."),
+        save_provider: text("保存服务", "Save service"),
+        probe_service: text("测试连接", "Test connection"),
+        catalog_empty: text("查找一个模型", "Find a model"),
+        catalog_empty_detail: text("按名称搜索模型，查看上下文、推理与工具能力。", "Search by name to inspect context, reasoning and tool support."),
+        catalog_results: text("搜索结果", "Search results"),
+        catalog_details: text("模型能力", "Model capabilities"),
+        catalog_source: text("能力与价格来自 models.dev，本地执行记录不受影响。", "Capabilities and pricing come from models.dev; execution history remains local."),
+        runtime_engine: text("引擎状态", "Engine status"),
+        runtime_uptime: text("运行时间", "Uptime"),
+        runtime_workers: text("执行体", "Workers"),
+        runtime_events: text("事件记录", "Events"),
+        runtime_health: text("健康检查", "Health check"),
+        runtime_no_alerts: text("暂无告警，控制循环正常。", "No alerts. The control loop is healthy."),
+        runtime_waiting: text("等待本地引擎连接后获取状态。", "Waiting for the local engine to connect."),
+        runtime_tasks: text("任务队列", "Task queue"),
+        runtime_result: text("执行结果", "Execution result"),
+        memory_intro: text("查看执行体保存在本机的 Markdown 记忆。", "Read Markdown memory saved by workers on this device."),
+        memory_empty: text("选择一份记忆文件", "Choose a memory file"),
+        memory_empty_detail: text("输入文件的绝对路径，内容会在这里显示。", "Enter an absolute file path to read its content here."),
+        ledger_maintenance: text("账本维护", "Ledger maintenance"),
+        cleanup_detail: text("按保留天数清理旧用量，不会删除任务与记忆。", "Remove usage older than the retention period without deleting tasks or memory."),
+        cleanup_confirm: text("确认清理旧用量？", "Remove old usage records?"),
+        cleanup_confirm_detail: text("超出保留天数的账本记录将被删除，此操作不能撤销。", "Usage records older than the retention period will be deleted. This cannot be undone."),
+        confirm_cleanup: text("确认清理", "Remove records"),
+        data_location: text("存储位置", "Storage location"),
+        diagnostics: text("诊断信息", "Diagnostics"),
+        about_intro: text("在自己的设备上，完成自己的事。", "Your tasks, on your own devices."),
+        about_stack: text("原生实现", "Native implementation"),
+        about_storage: text("本地存储", "Local storage"),
+        about_storage_detail: text("任务、记忆、事件与偏好保存在当前设备。模型请求由你配置的服务处理。", "Tasks, memory, events and preferences stay on this device. Model requests go to the service you configure."),
+        about_gateway: text("模型网关", "Model gateway"),
+        about_gateway_detail: text("使用 RouterX-Zero 接入模型服务，网关生命周期尚未集成。", "Connect model services through RouterX-Zero. Gateway lifecycle integration is not available yet."),
+        about_license: text("开源许可", "Open-source licenses"),
+        about_font: text("内嵌字体", "Embedded font"),
+        session_details: text("会话详情", "Session details"),
+        session_hint: text("选择一段会话查看完整记录。", "Select a session to inspect its full record."),
         chat: text("对话", "Chat"),
         flows: text("事件", "Flows"),
         usage: text("用量", "Usage"),
@@ -1468,7 +1597,7 @@ fn labels(language: Language) -> Labels {
         online: text("在线", "online"),
         offline: text("离线", "offline"),
         appearance: text("外观", "Appearance"),
-        appearance_sub: text("Material 3 品牌色与自适应密度", "Material 3 brand color and adaptive density"),
+        appearance_sub: text("主题、语言与阅读偏好", "Theme, language and reading preferences"),
         language: text("语言", "Language"),
         theme_system: text("跟随系统", "System"),
         theme_light: text("浅色", "Light"),
@@ -1479,7 +1608,7 @@ fn labels(language: Language) -> Labels {
         surface_opaque: text("不透明", "Opaque"),
         surface_translucent: text("半透明", "Translucent"),
         blur_note: text(
-            "当前渲染器不提供实时背景模糊；半透明只改变面板透明度，不伪称模糊。",
+            "半透明仅调整面板透明度，不包含背景模糊。",
             "This renderer has no live backdrop blur. Translucency changes panel opacity only and is not presented as blur.",
         ),
         models: text("模型", "Models"),
@@ -1549,6 +1678,31 @@ pub fn bind(ui: &MainWindow, app: &Rc<RefCell<App>>) {
             app.set_tab(Tab::from_index(index.max(0) as usize));
             app.sync(ui);
         })
+    });
+
+    let handle = app.clone();
+    let link = weak.clone();
+    logic.on_select_settings(move |index| {
+        with(&link, &handle, |app, ui| {
+            app.set_tab(Tab::Settings);
+            ui.global::<AppData>()
+                .set_settings_section(index.clamp(0, 5));
+            app.sync(ui);
+        })
+    });
+
+    let link = weak.clone();
+    logic.on_select_usage_section(move |index| {
+        if let Some(ui) = link.upgrade() {
+            ui.global::<AppData>().set_usage_section(index.clamp(0, 2));
+        }
+    });
+
+    let link = weak.clone();
+    logic.on_select_flow(move |id| {
+        if let Some(ui) = link.upgrade() {
+            ui.global::<AppData>().set_selected_flow_id(id);
+        }
     });
 
     let handle = app.clone();
